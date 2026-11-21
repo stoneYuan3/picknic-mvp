@@ -1,0 +1,29 @@
+# PicNic
+
+@AGENTS.md
+
+Community food-sharing app for a university campus fridge in Vancouver, Canada. Students vote daily for the food they want stocked, and donors donate packaged food in response. The audience is students, many with financial difficulty. It's an unfunded volunteer project.
+
+Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Frontend Spec). Read the relevant document before building a feature, and don't invent behaviour the specs don't define.
+
+## Tech stack
+- **Frontend:** Expo SDK 58, React Native 0.88, React 19.3, TypeScript 6 (strict), Expo Router (typed routes), React Compiler, Reanimated 4
+- **Backend:** Supabase (Postgres, Auth, Storage), free tier. Database work goes in `supabase/`.
+- **Nutrition data:** Open Food Facts (ODbL licence, must be credited)
+- **Ship target (MVP):** installable PWA hosted on Vercel
+- **Post-MVP:** once funding is in place, launch on the Google Play Store and Apple App Store, and upgrade to Supabase Pro. Keep the code cross-platform (iOS, Android, web) so the PWA can become native builds without a rewrite.
+- **Package manager:** npm
+
+## Constraints
+- **$0 budget:** stay within the Supabase and Vercel free tiers, and use no paid APIs or services
+- **Offline-first:** the fridge has no stable internet, so donating must work fully offline and sync later
+- **PWA limits:** must work in mobile browsers, including iOS Safari (e.g. no Background Sync)
+- **Campus timezone:** "today" means `America/Vancouver`
+- **Canadian context:** Canadian nutrition labels and Health Canada allergen and daily-value standards
+- **Packaged food only:** every donation has an expiry date
+- **Auth:** sign-up requires an academic email
+
+## Current phase
+- Phase 1 is the donation system. The voting board, notifications, donation feed and expiry cleanup come later.
+- The voting design isn't settled yet.
+- `src/` is still the create-expo-app starter template.
