@@ -1,0 +1,78 @@
+import { Link, router } from 'expo-router';
+import { useState } from 'react';
+
+import { AuthScreen } from '@/components/auth/auth-screen';
+import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { authErrorMessage } from '@/lib/auth-errors';
+import { supabase } from '@/lib/supabase';
+
+export default function SignInScreen() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSignIn() {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      setError('Enter your email and password.');
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+
+    if (signInError?.code === 'email_not_confirmed') {
+      // Account exists but was never confirmed: send a fresh code and finish on the verify screen
+      await supabase.auth.resend({ type: 'signup', email: normalizedEmail });
+      setLoading(false);
+      router.push({ pathname: '/verify', params: { email: normalizedEmail } });
+      return;
+    }
+
+    setLoading(false);
+    if (signInError) setError(authErrorMessage(signInError));
+    // On success the root Stack.Protected guard switches to the app
+  }
+
+  return (
+    <AuthScreen subtitle="Sign in with your university email" error={error}>
+      <TextField
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        placeholder="you@university.ca"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+      />
+      <TextField
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoCapitalize="none"
+        autoComplete="current-password"
+        textContentType="password"
+        onSubmitEditing={handleSignIn}
+      />
+      <Button title="Sign in" loading={loading} onPress={handleSignIn} />
+
+      <ThemedText type="small" themeColor="textSecondary">
+        New here?{' '}
+        <Link href="/sign-up">
+          <ThemedText type="smallBold" themeColor="primary">
+            Create an account
+          </ThemedText>
+        </Link>
+      </ThemedText>
+    </AuthScreen>
+  );
+}

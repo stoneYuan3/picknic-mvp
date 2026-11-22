@@ -6,8 +6,11 @@ import { AnimatedIcon } from '@/components/animated-icon';
 import { HintRow } from '@/components/hint-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Button } from '@/components/ui/button';
 import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { supabase } from '@/lib/supabase';
+import { useAuth } from '@/provider/auth-provider';
 
 function getDevMenuHint() {
   if (Platform.OS === 'web') {
@@ -29,6 +32,8 @@ function getDevMenuHint() {
 }
 
 export default function HomeScreen() {
+  const { session } = useAuth();
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
@@ -53,6 +58,13 @@ export default function HomeScreen() {
             title="Fresh start"
             hint={<ThemedText type="code">npm run reset-project</ThemedText>}
           />
+        </ThemedView>
+
+        <ThemedView style={styles.account}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Signed in as {session?.user.email}
+          </ThemedText>
+          <Button title="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
         </ThemedView>
 
         {Platform.OS === 'web' && <WebBadge />}
@@ -94,5 +106,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.four,
     borderRadius: Spacing.four,
+  },
+  account: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
 });

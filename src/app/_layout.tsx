@@ -31,8 +31,11 @@ function RootNavigator() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
+        {/* First allowed screen is the redirect target, so sign-in comes first */}
         <Stack.Protected guard={!session}>
-          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="sign-up" />
+          <Stack.Screen name="verify" />
         </Stack.Protected>
       </Stack>
     </>
