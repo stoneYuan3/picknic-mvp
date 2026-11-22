@@ -14,7 +14,7 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
   const theme = useTheme();
   const isPrimary = variant === 'primary';
   const isDisabled = disabled || loading;
-  const textColor = isPrimary ? '#ffffff' : theme.text;
+  const textColor = isPrimary ? theme.onPrimary : theme.text;
 
   return (
     <Pressable

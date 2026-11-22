@@ -7,25 +7,40 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+// Tokens from #doc/prototype-ref.html (bg, surf, ink, mute, line, soft, brand)
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    primary: '#208AEF',
-    danger: '#D93036',
+    text: '#1A1A18',
+    background: '#F5F5F2',
+    backgroundElement: '#E9E9E3',
+    backgroundSelected: '#D9D9D2',
+    textSecondary: '#62625C',
+    surface: '#FFFFFF',
+    line: '#D9D9D2',
+    primary: '#1F5A3A',
+    onPrimary: '#FFFFFF',
+    danger: '#B3261E',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    primary: '#3B9BF5',
-    danger: '#FF6369',
+    text: '#ECECE6',
+    background: '#121211',
+    backgroundElement: '#262623',
+    backgroundSelected: '#32322E',
+    textSecondary: '#A3A39B',
+    surface: '#1C1C1A',
+    line: '#32322E',
+    primary: '#8FD1A5',
+    onPrimary: '#0D1F14',
+    danger: '#FF9B8A',
   },
+} as const;
+
+// Familjen Grotesk, loaded in src/app/_layout.tsx. Custom fonts need one family per weight.
+export const BrandFonts = {
+  regular: 'FamiljenGrotesk_400Regular',
+  medium: 'FamiljenGrotesk_500Medium',
+  semiBold: 'FamiljenGrotesk_600SemiBold',
+  bold: 'FamiljenGrotesk_700Bold',
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
@@ -66,4 +81,4 @@ export const Spacing = {
 } as const;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const MaxContentWidth = 480;

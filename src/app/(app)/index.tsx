@@ -1,115 +1,63 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Button } from '@/components/ui/button';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/provider/auth-provider';
+import { CatalogState } from '@/components/food/catalog-state';
+import { CategoryChips } from '@/components/food/category-chips';
+import { FoodTypeTile } from '@/components/food/food-type-tile';
+import { ScreenHeader } from '@/components/screen-header';
+import { TabScreen } from '@/components/tab-screen';
+import { Spacing } from '@/constants/theme';
+import { useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+const COLUMNS = 3;
+const GAP = 10;
+
+// Pad the last row with empty cells so tiles keep their width
+function toGridCells(items: FoodType[]): (FoodType | null)[] {
+  const remainder = items.length % COLUMNS;
+  return remainder === 0 ? items : [...items, ...Array(COLUMNS - remainder).fill(null)];
 }
 
-export default function HomeScreen() {
-  const { session } = useAuth();
+// Vote: home after login. Voting comes later; for now it browses food types A–Z
+export default function VoteScreen() {
+  const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+
+  const visible = categoryId ? foodTypes.filter((t) => t.category_id === categoryId) : foodTypes;
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        <ThemedView style={styles.account}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Signed in as {session?.user.email}
-          </ThemedText>
-          <Button title="Sign out" variant="secondary" onPress={() => supabase.auth.signOut()} />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <TabScreen>
+      <ScreenHeader
+        title="What should go in the fridge next?"
+        subtitle="Voting opens soon. Browse what students can request."
+      />
+      <CategoryChips categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
+      <FlatList
+        data={toGridCells(visible)}
+        keyExtractor={(item, index) => item?.id ?? `empty-${index}`}
+        numColumns={COLUMNS}
+        renderItem={({ item }) => (item ? <FoodTypeTile foodType={item} /> : <View style={styles.emptyCell} />)}
+        columnWrapperStyle={styles.gridRow}
+        contentContainerStyle={styles.grid}
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          <CatalogState loading={loading} error={error} empty={!loading && !error} onRetry={reload} />
+        }
+      />
+    </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  grid: {
+    gap: GAP,
+    paddingTop: Spacing.one,
+    paddingBottom: Spacing.four,
+  },
+  gridRow: {
+    gap: GAP,
+  },
+  emptyCell: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
-  account: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    gap: Spacing.two,
   },
 });

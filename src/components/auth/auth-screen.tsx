@@ -24,7 +24,9 @@ export function AuthScreen({ subtitle, error, children }: AuthScreenProps) {
             keyboardShouldPersistTaps="handled">
             <ThemedView style={styles.column}>
               <ThemedView style={styles.header}>
-                <ThemedText type="subtitle">PicNic</ThemedText>
+                <ThemedText type="subtitle" themeColor="primary">
+                  PicNic
+                </ThemedText>
                 <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>
               </ThemedView>
 

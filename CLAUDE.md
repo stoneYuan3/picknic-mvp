@@ -22,8 +22,12 @@ Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Fro
 - **Canadian context:** Canadian nutrition labels and Health Canada allergen and daily-value standards
 - **Packaged food only:** every donation has an expiry date
 - **Auth:** sign-up requires an academic email
+- **Table grants:** new tables are not exposed to the API by default. Every migration that creates a table must `grant` the needed privileges to `authenticated` alongside its RLS policies.
 
 ## Current phase
 - Phase 1 is the donation system. The voting board, notifications, donation feed and expiry cleanup come later.
 - The voting design isn't settled yet.
 - `src/` is still the create-expo-app starter template.
+
+## Dev Report
+After each phrase, briefly report the developer on what you have done and list the files you added, changed, moved or deleted in the file system. Each file changelog should come with a conscise one sentence description on the rationale.
