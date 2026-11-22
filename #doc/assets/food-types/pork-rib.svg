@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect width="512" height="512" fill="#F7E3CF"/>
+<ellipse cx="256" cy="394" rx="150" ry="20" fill="#EDCCAB"/>
+<rect x="149" y="300" width="22" height="72" rx="11" fill="#FFF1DE"/>
+<circle cx="150" cy="372" r="13" fill="#FFF1DE"/><circle cx="170" cy="372" r="13" fill="#FFF1DE"/>
+<rect x="207" y="300" width="22" height="72" rx="11" fill="#FFF1DE"/>
+<circle cx="208" cy="372" r="13" fill="#FFF1DE"/><circle cx="228" cy="372" r="13" fill="#FFF1DE"/>
+<rect x="265" y="300" width="22" height="72" rx="11" fill="#FFF1DE"/>
+<circle cx="266" cy="372" r="13" fill="#FFF1DE"/><circle cx="286" cy="372" r="13" fill="#FFF1DE"/>
+<rect x="323" y="300" width="22" height="72" rx="11" fill="#FFF1DE"/>
+<circle cx="324" cy="372" r="13" fill="#FFF1DE"/><circle cx="344" cy="372" r="13" fill="#FFF1DE"/>
+<rect x="122" y="180" width="268" height="150" rx="50" fill="#C35238"/>
+<rect x="189" y="196" width="9" height="122" rx="4" fill="#A4402A"/>
+<rect x="247" y="196" width="9" height="122" rx="4" fill="#A4402A"/>
+<rect x="305" y="196" width="9" height="122" rx="4" fill="#A4402A"/>
+<rect x="148" y="194" width="216" height="36" rx="18" fill="#DB7457"/>
+</svg>
