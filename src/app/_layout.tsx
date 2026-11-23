@@ -45,16 +45,17 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { session, isLoading } = useAuth();
-  const [fontsLoaded] = useFonts({
+  const { session } = useAuth();
+  const [fontsLoaded, fontError] = useFonts({
     FamiljenGrotesk_400Regular,
     FamiljenGrotesk_500Medium,
     FamiljenGrotesk_600SemiBold,
     FamiljenGrotesk_700Bold,
   });
 
-  // Keep the native splash up until the stored session and fonts are ready; the overlay hides it on layout
-  if (isLoading || !fontsLoaded) return null;
+  // Keep the native splash up until the fonts are ready; the overlay hides it on layout.
+  // If they fail to load (e.g. offline without the service worker cache), carry on with system fonts.
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <>
