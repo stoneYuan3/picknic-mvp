@@ -33,7 +33,7 @@ export default function RootLayout() {
         <Head>
           <link rel="manifest" href="/manifest.json" />
           <meta name="theme-color" content="#1F5A3A" />
-          <link rel="apple-touch-icon" href="/icons/icon-1024.png" />
+          <link rel="apple-touch-icon" href="/icons/icon-180.png" />
           <meta name="apple-mobile-web-app-capable" content="yes" />
         </Head>
       ) : null}
@@ -60,7 +60,8 @@ function RootNavigator() {
     <>
       <AnimatedSplashOverlay />
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!session}>
+        {/* Logged-out visits to app screens (/, /donate, deep links) go to sign-in, not whichever auth screen the router picks */}
+        <Stack.Protected guard={!!session} redirectTo="/sign-in">
           <Stack.Screen name="(app)" />
           <Stack.Screen name="donation/new" options={{ presentation: 'modal' }} />
         </Stack.Protected>

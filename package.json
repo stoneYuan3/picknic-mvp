@@ -56,5 +56,8 @@
     "lint": "expo lint",
     "build:web": "node scripts/pwa/copy-zxing.mjs && expo export --platform web && node scripts/pwa/generate-sw.mjs"
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
 }
