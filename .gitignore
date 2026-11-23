@@ -41,3 +41,9 @@ example
 # generated native folders
 /ios
 /android
+
+# Open Food Facts build output (uploaded to Supabase Storage, not committed)
+scripts/off/out/
+
+# Copied from node_modules at build time (scripts/pwa/copy-zxing.mjs)
+public/zxing/

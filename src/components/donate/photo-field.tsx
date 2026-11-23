@@ -1,0 +1,179 @@
+import { Feather } from '@react-native-vector-icons/feather';
+import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { getPhotoUri } from '@/lib/local-db';
+import { capturePhoto, PhotoPermissionError, type PhotoSource } from '@/lib/photos';
+
+type PhotoFieldProps = {
+  refs: string[]; // stored photo refs of this kind, in order
+  max: number;
+  invalid?: boolean;
+  onAdd: (ref: string) => void;
+  onReplace: (oldRef: string, newRef: string) => void;
+  onRemove: (ref: string) => void;
+};
+
+// Thumbnails with Retake / Remove, plus camera or gallery buttons while there's room (spec §5.3)
+export function PhotoField({ refs, max, invalid, onAdd, onReplace, onRemove }: PhotoFieldProps) {
+  const theme = useTheme();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function capture(source: PhotoSource, replacing?: string) {
+    setError(null);
+    setBusy(true);
+    try {
+      const ref = await capturePhoto(source);
+      if (ref) {
+        if (replacing) onReplace(replacing, ref);
+        else onAdd(ref);
+      }
+    } catch (e) {
+      setError(e instanceof PhotoPermissionError ? e.message : 'Couldn’t save that photo. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View style={styles.container}>
+      {refs.length > 0 ? (
+        <View style={styles.thumbs}>
+          {refs.map((ref) => (
+            <View key={ref} style={styles.thumbColumn}>
+              <Thumb photoRef={ref} />
+              <View style={styles.thumbActions}>
+                <SmallAction label="Retake" onPress={() => capture('camera', ref)} />
+                <SmallAction label="Remove" onPress={() => onRemove(ref)} />
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {refs.length < max ? (
+        <View style={styles.addRow}>
+          <AddButton icon="camera" label="Take photo" invalid={invalid} disabled={busy} onPress={() => capture('camera')} />
+          <AddButton icon="image" label="From gallery" invalid={invalid} disabled={busy} onPress={() => capture('library')} />
+          {busy ? <ActivityIndicator color={theme.primary} /> : null}
+        </View>
+      ) : null}
+
+      {error ? (
+        <ThemedText type="small" themeColor="danger">
+          {error}
+        </ThemedText>
+      ) : null}
+    </View>
+  );
+}
+
+function Thumb({ photoRef }: { photoRef: string }) {
+  const theme = useTheme();
+  const [uri, setUri] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPhotoUri(photoRef).then((next) => {
+      if (!cancelled) setUri(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [photoRef]);
+
+  return (
+    <View style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}>
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+    </View>
+  );
+}
+
+function SmallAction({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={6}>
+      <ThemedText type="smallBold" themeColor="primary">
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+function AddButton({
+  icon,
+  label,
+  invalid,
+  disabled,
+  onPress,
+}: {
+  icon: 'camera' | 'image';
+  label: string;
+  invalid?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.add,
+        { borderColor: invalid ? theme.danger : theme.line, backgroundColor: theme.surface },
+        (pressed || disabled) && styles.dimmed,
+      ]}>
+      <Feather name={icon} size={18} color={theme.text} />
+      <ThemedText type="smallBold">{label}</ThemedText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    gap: Spacing.two,
+  },
+  thumbs: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.three,
+  },
+  thumbColumn: {
+    gap: Spacing.one,
+    alignItems: 'center',
+  },
+  thumb: {
+    width: 96,
+    height: 96,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  thumbActions: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  add: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: 44,
+    paddingHorizontal: Spacing.three,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderRadius: 10,
+  },
+  dimmed: {
+    opacity: 0.6,
+  },
+});

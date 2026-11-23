@@ -10,7 +10,7 @@ import { TabScreen } from '@/components/tab-screen';
 import { Spacing } from '@/constants/theme';
 import { useFoodCatalog } from '@/hooks/use-food-catalog';
 
-// Donate: pick a food type, then fill in the donate form (next phase)
+// Donate: pick a food type, then fill in the donate form with that type pre-filled
 export default function DonateScreen() {
   const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export default function DonateScreen() {
           <FoodTypeRow
             foodType={item}
             onDonate={() =>
-              router.push({ pathname: '/donate/[foodTypeId]', params: { foodTypeId: item.id } })
+              router.push({ pathname: '/donation/new', params: { foodTypeId: item.id } })
             }
           />
         )}

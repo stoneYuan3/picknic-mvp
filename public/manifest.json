@@ -1,0 +1,19 @@
+{
+  "name": "PicNic",
+  "short_name": "PicNic",
+  "description": "Vote for and donate food for the campus community fridge.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F5F2",
+  "theme_color": "#1F5A3A",
+  "icons": [
+    {
+      "src": "/icons/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

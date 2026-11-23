@@ -25,9 +25,10 @@ Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Fro
 - **Table grants:** new tables are not exposed to the API by default. Every migration that creates a table must `grant` the needed privileges to `authenticated` alongside its RLS policies.
 
 ## Current phase
-- Phase 1 is the donation system. The voting board, notifications, donation feed and expiry cleanup come later.
-- The voting design isn't settled yet.
-- `src/` is still the create-expo-app starter template.
+- Phase 1 is the donation system. Built so far: auth, the Vote / Donate / Fridge feed / Profile tabs, the donate form with offline drafts and upload queue, the offline Open Food Facts barcode lookup (`scripts/off/`), and the PWA offline shell (`npm run build:web`).
+- Next: the expired-photo cleanup job, then the Fridge feed and My Donations reading real donations.
+- The voting board and notifications come later; the voting design isn't settled yet.
+- The web build is a static single-page app (`web.output: "single"`). The service worker only runs in production builds, so test offline behaviour with `npm run build:web` + `npx serve dist`.
 
 ## Dev Report
 After each phrase, briefly report the developer on what you have done and list the files you added, changed, moved or deleted in the file system. Each file changelog should come with a conscise one sentence description on the rationale.

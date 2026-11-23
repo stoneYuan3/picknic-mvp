@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { getKV, setKV } from '@/lib/local-db';
 import { supabase } from '@/lib/supabase';
 
 export type FoodCategory = {
@@ -16,35 +17,47 @@ export type FoodType = {
   is_official: boolean;
 };
 
-type CatalogState = {
+export type Allergen = {
+  code: string;
+  label: string;
+  sort_order: number;
+};
+
+type Catalog = {
   categories: FoodCategory[];
   foodTypes: FoodType[];
+  allergens: Allergen[];
+};
+
+type CatalogState = Catalog & {
   loading: boolean;
   error: string | null;
 };
 
-// Food categories and types from Supabase (RLS: readable by any logged-in user).
+const CACHE_KEY = 'catalog';
+
+// Categories, food types and allergens from Supabase (RLS: readable by any logged-in user).
 // Types come back sorted A–Z; switch the order to vote count once voting exists.
-async function fetchCatalog(): Promise<CatalogState> {
-  const [categoriesRes, typesRes] = await Promise.all([
+async function fetchCatalog(): Promise<Catalog | null> {
+  const [categoriesRes, typesRes, allergensRes] = await Promise.all([
     supabase.from('food_category').select('id, name, require_nutritions').order('name'),
     supabase.from('food_type').select('id, name, photo_path, category_id, is_official').order('name'),
+    supabase.from('allergens').select('code, label, sort_order').order('sort_order'),
   ]);
-
-  const error = categoriesRes.error ?? typesRes.error;
+  if (categoriesRes.error || typesRes.error || allergensRes.error) return null;
   return {
-    categories: categoriesRes.data ?? [],
-    foodTypes: typesRes.data ?? [],
-    loading: false,
-    error: error ? "Couldn't load food types. Check your connection and try again." : null,
+    categories: categoriesRes.data,
+    foodTypes: typesRes.data,
+    allergens: allergensRes.data,
   };
 }
 
-// TODO(donate-form phase): cache on the device so the list works offline at the fridge.
+// Cached on the device and refreshed whenever the app is online (spec §5.2), so the lists work at the fridge
 export function useFoodCatalog() {
   const [state, setState] = useState<CatalogState>({
     categories: [],
     foodTypes: [],
+    allergens: [],
     loading: true,
     error: null,
   });
@@ -52,9 +65,28 @@ export function useFoodCatalog() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchCatalog().then((next) => {
-      if (!cancelled) setState(next);
+
+    getKV<Catalog>(CACHE_KEY).then((cached) => {
+      if (!cancelled && cached) setState({ ...cached, loading: false, error: null });
     });
+
+    fetchCatalog().then(async (fresh) => {
+      if (cancelled) return;
+      if (fresh) {
+        setState({ ...fresh, loading: false, error: null });
+        await setKV(CACHE_KEY, fresh);
+        return;
+      }
+      // Offline or failed: keep cached lists if we have them, otherwise show the error
+      const cached = await getKV<Catalog>(CACHE_KEY);
+      if (cancelled) return;
+      setState((prev) =>
+        cached
+          ? { ...cached, loading: false, error: null }
+          : { ...prev, loading: false, error: "Couldn't load food types. Check your connection and try again." },
+      );
+    });
+
     return () => {
       cancelled = true;
     };

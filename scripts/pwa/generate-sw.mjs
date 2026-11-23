@@ -1,0 +1,30 @@
+// Generates the PWA service worker (dist/sw.js) after `expo export --platform web`, so the app opens offline:
+// precaches the app shell (JS, CSS, fonts, icons, ZXing WebAssembly) and caches food type icons after first use.
+// Supabase data and auth requests are never cached. A new version applies on the next app open.
+import { generateSW } from 'workbox-build';
+
+const { count, size, warnings } = await generateSW({
+  globDirectory: 'dist',
+  globPatterns: ['**/*.{html,js,css,json,ttf,otf,woff,woff2,png,svg,ico,wasm}'],
+  swDest: 'dist/sw.js',
+  navigateFallback: '/index.html',
+  maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+  cleanupOutdatedCaches: true,
+  clientsClaim: true,
+  skipWaiting: false,
+  runtimeCaching: [
+    {
+      // Official food type icons (public bucket); safe to cache because a new photo gets a new filename
+      urlPattern: ({ url }) => url.pathname.includes('/storage/v1/object/public/food-type-photos/'),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'food-type-photos',
+        expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 90 },
+        cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+  ],
+});
+
+warnings.forEach((warning) => console.warn(warning));
+console.log(`Service worker: precached ${count} files (${(size / 1e6).toFixed(1)} MB) -> dist/sw.js`);

@@ -6,18 +6,37 @@ import {
   useFonts,
 } from '@expo-google-fonts/familjen-grotesk';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import Head from 'expo-router/head';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { useEffect } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider, useAuth } from '@/provider/auth-provider';
 
 SplashScreen.preventAutoHideAsync();
 
+// PWA: the service worker (dist/sw.js from scripts/pwa/generate-sw.mjs) only exists in production web builds
+function useServiceWorker() {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || __DEV__ || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  }, []);
+}
+
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  useServiceWorker();
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      {Platform.OS === 'web' ? (
+        <Head>
+          <link rel="manifest" href="/manifest.json" />
+          <meta name="theme-color" content="#1F5A3A" />
+          <link rel="apple-touch-icon" href="/icons/icon-1024.png" />
+          <meta name="apple-mobile-web-app-capable" content="yes" />
+        </Head>
+      ) : null}
       <AuthProvider>
         <RootNavigator />
       </AuthProvider>
@@ -43,7 +62,7 @@ function RootNavigator() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(app)" />
-          <Stack.Screen name="donate/[foodTypeId]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="donation/new" options={{ presentation: 'modal' }} />
         </Stack.Protected>
         {/* First allowed screen is the redirect target, so sign-in comes first */}
         <Stack.Protected guard={!session}>

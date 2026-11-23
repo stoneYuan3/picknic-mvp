@@ -20,8 +20,12 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "PicNic",
+      "shortName": "PicNic",
+      "themeColor": "#1F5A3A",
+      "backgroundColor": "#F5F5F2"
     },
     "plugins": [
       "expo-router",
@@ -34,7 +38,22 @@
         }
       ],
       "expo-sqlite",
-      "@react-native-vector-icons/feather"
+      "@react-native-vector-icons/feather",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "PicNic uses the camera to photograph donations and scan barcodes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PicNic lets you choose donation photos from your library.",
+          "cameraPermission": "PicNic uses the camera to photograph donations."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

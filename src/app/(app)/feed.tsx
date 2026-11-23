@@ -27,7 +27,7 @@ export default function FeedScreen() {
             <ThemedText themeColor="textSecondary" style={styles.emptyText}>
               No donations yet. Be the first!
             </ThemedText>
-            <Button title="Donate food" onPress={() => router.navigate('/donate')} />
+            <Button title="Donate food" onPress={() => router.push('/donation/new')} />
           </View>
         }
       />
