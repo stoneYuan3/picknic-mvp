@@ -1,11 +1,14 @@
 // Generates the PWA service worker (dist/sw.js) after `expo export --platform web`, so the app opens offline:
 // precaches the app shell (JS, CSS, fonts, icons, ZXing WebAssembly) and caches food type icons after first use.
+// Fonts live under dist/assets/node_modules/, which Workbox skips by default; without them a cold start offline
+// never gets past the splash screen.
 // Supabase data and auth requests are never cached. A new version applies on the next app open.
 import { generateSW } from 'workbox-build';
 
 const { count, size, warnings } = await generateSW({
   globDirectory: 'dist',
   globPatterns: ['**/*.{html,js,css,json,ttf,otf,woff,woff2,png,svg,ico,wasm}'],
+  globIgnores: ['**/*_Italic.*.ttf'], // replaces the default node_modules ignore; italics are unused
   swDest: 'dist/sw.js',
   navigateFallback: '/index.html',
   maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,

@@ -31,4 +31,4 @@ Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Fro
 - The web build is a static single-page app (`web.output: "single"`). The service worker only runs in production builds, so test offline behaviour with `npm run build:web` + `npx serve dist`.
 
 ## Dev Report
-After each phrase, briefly report the developer on what you have done and list the files you added, changed, moved or deleted in the file system. Each file changelog should come with a conscise one sentence description on the rationale.
+After each phrase, briefly report the developer on what you have done and list the files you added, changed, moved or deleted in the file system. Each file changelog should come with a conscise one sentence description on the rationale. Make sure the file title is a link that can let me open it in vs code. if makes sense, also indicate which lines are added, changed or removed.
