@@ -32,6 +32,7 @@ export type DonationDraft = {
   foodTypeId: string | null;
   expiresOn: string | null; // YYYY-MM-DD
   allergenCodes: string[];
+  allergensFromOff?: boolean; // some chips were pre-selected by a barcode scan (UI notice only, not uploaded)
   photos: DraftPhoto[];
   nutrition: NutritionDraft;
   // Set when a queued upload was rejected and the draft reopened (spec §8.3)

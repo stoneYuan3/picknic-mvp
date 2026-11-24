@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, TextInput, View, type LayoutChangeEvent } from '
 
 import { BarcodeScanner } from '@/components/donate/barcode-scanner';
 import { FormField } from '@/components/donate/form-field';
+import { Notice } from '@/components/donate/notice';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { BrandFonts, Spacing } from '@/constants/theme';
@@ -26,10 +27,21 @@ type NutritionSectionProps = {
   showErrors: boolean;
   error?: string;
   onLayout?: (event: LayoutChangeEvent) => void;
+  // A barcode matched an OFF record: the auto-filled section plus its allergens, applied in one draft update
+  onAutofill: (next: NutritionDraft, allergenCodes: string[]) => void;
 };
 
 // Nutrition Facts section (spec §6): Empty -> Scanning -> Auto-filled from OFF, or Manual entry
-export function NutritionSection({ value, onChange, required, validation, showErrors, error, onLayout }: NutritionSectionProps) {
+export function NutritionSection({
+  value,
+  onChange,
+  required,
+  validation,
+  showErrors,
+  error,
+  onLayout,
+  onAutofill,
+}: NutritionSectionProps) {
   const [scanning, setScanning] = useState(false);
 
   async function handleScanned(code: string) {
@@ -39,7 +51,8 @@ export function NutritionSection({ value, onChange, required, validation, showEr
       return;
     }
     const record = await lookupBarcode(code);
-    onChange(record ? autofillFromOff(record) : manualAfterScan(code, 'no_match'));
+    if (record) onAutofill(autofillFromOff(record), record.allergen_codes ?? []);
+    else onChange(manualAfterScan(code, 'no_match'));
   }
 
   const badge = <Badge required={required === true} />;
@@ -274,15 +287,6 @@ function Badge({ required }: { required: boolean }) {
   );
 }
 
-function Notice({ text }: { text: string }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.notice, { backgroundColor: theme.backgroundElement, borderLeftColor: theme.primary }]}>
-      <ThemedText type="small">{text}</ThemedText>
-    </View>
-  );
-}
-
 function LinkButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8}>
@@ -374,10 +378,5 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     lineHeight: 16,
-  },
-  notice: {
-    borderLeftWidth: 4,
-    borderRadius: 6,
-    padding: Spacing.two + Spacing.one,
   },
 });

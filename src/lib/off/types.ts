@@ -18,6 +18,9 @@ export type OffRecord = {
   calcium_100g: number | null;
   iron_100g: number | null;
   last_modified: number | null; // OFF last_modified_t (unix seconds)
+  // OFF "contains" allergens as allergens.code values; null = unknown (never "allergen-free").
+  // Missing in files built before allergens were added, so read it as `?? null`.
+  allergen_codes?: string[] | null;
 };
 
 // Shape of off-ca.json.gz written by scripts/off/build_off_data.py

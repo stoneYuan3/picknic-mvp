@@ -1,12 +1,16 @@
 """Build the offline Open Food Facts (OFF) lookup file for the donate form (frontend spec §9.1).
 
-Reads only the 6 needed columns (~470 MB) of OFF's Parquet export on Hugging Face, keeps products sold in
+Reads only the 7 needed columns (~470 MB) of OFF's Parquet export on Hugging Face, keeps products sold in
 Canada that have a barcode and calorie data, and writes:
   scripts/off/out/off-ca.json.gz  compact {"fields": [...], "rows": [[...], ...]}
   scripts/off/out/version.json    {"version", "built_at", "records", "bytes"}
 
 The file is read in batches of row groups; each batch is retried on network errors and cached in
-scripts/off/out/.cache/, so an interrupted run resumes where it stopped. Delete .cache/ to rebuild from scratch.
+scripts/off/out/.cache/, so an interrupted run resumes where it stopped. Delete .cache/ to rebuild from scratch,
+and always after changing the fields below (cached batches keep the old row shape).
+
+allergen_codes: OFF "contains" allergens (allergens_tags) mapped to PicNic's Health Canada codes, or null when OFF
+has none. Null means "unknown", never "allergen-free"; the app only pre-selects chips for the donor to check.
 
 Requirements: Python 3.10+, `pip install pyarrow fsspec aiohttp requests`. Upload: see scripts/off/README.md.
 OFF data is licensed under the Open Database License (ODbL); the app credits Open Food Facts.
@@ -28,7 +32,7 @@ import pyarrow.parquet as pq
 SOURCE = "https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet"
 OUT_DIR = Path(__file__).parent / "out"
 CACHE_DIR = OUT_DIR / ".cache"
-COLUMNS = ["code", "countries_tags", "serving_size", "serving_quantity", "last_modified_t", "nutriments"]
+COLUMNS = ["code", "countries_tags", "serving_size", "serving_quantity", "last_modified_t", "nutriments", "allergens_tags"]
 BATCH_SIZE = 100  # row groups per request batch
 WORKERS = 3
 RETRIES = 8
@@ -52,8 +56,27 @@ NUTRIENTS = {
 GRAM_FIELDS = {"fat_100g", "saturated_fat_100g", "trans_fat_100g", "carbohydrates_100g",
                "fiber_100g", "sugars_100g", "proteins_100g"}
 
+# OFF allergen tag -> allergens.code (Health Canada priority allergens). en:gluten also covers barley, rye and oats,
+# so wheat_triticale is never derived; celery, lupin and non-allergen tags are ignored. "May contain" (traces) is not used.
+ALLERGEN_MAP = {
+    "en:peanuts": "peanuts",
+    "en:nuts": "tree_nuts",
+    "en:sesame-seeds": "sesame",
+    "en:milk": "milk",
+    "en:eggs": "eggs",
+    "en:fish": "fish",
+    "en:crustaceans": "crustaceans_molluscs",
+    "en:molluscs": "crustaceans_molluscs",
+    "en:soybeans": "soy",
+    "en:gluten": "gluten",
+    "en:mustard": "mustard",
+    "en:sulphur-dioxide-and-sulphites": "sulphites",
+}
+
 FIELDS = ["code", "serving_size", "serving_quantity", "serving_quantity_unit",
-          *NUTRIENTS.keys(), "last_modified"]
+          *NUTRIENTS.keys(), "last_modified", "allergen_codes"]
+
+MODIFIED = FIELDS.index("last_modified")  # newest OFF edit wins when a barcode appears twice
 
 BARCODE_RE = re.compile(r"^[0-9]{8,14}$")
 # "1 cup (250 mL)", "30 g", "2 cookies (28g)" -> amount and g/ml
@@ -97,6 +120,12 @@ def parse_serving(serving_size, serving_quantity):
     return round(quantity, 1), unit
 
 
+def map_allergens(tags):
+    """OFF allergens_tags -> sorted, unique PicNic codes, or None when nothing maps."""
+    codes = sorted({ALLERGEN_MAP[t] for t in (tags or []) if t in ALLERGEN_MAP})
+    return codes or None
+
+
 def to_row(r: dict):
     code = r["code"]
     if not code or not BARCODE_RE.match(code):
@@ -113,6 +142,7 @@ def to_row(r: dict):
         unit,
         *[clean_nutrient(field, nutriments.get(name)) for field, name in NUTRIENTS.items()],
         int(r["last_modified_t"]) if r["last_modified_t"] else None,
+        map_allergens(r["allergens_tags"]),
     ]
 
 
@@ -149,7 +179,7 @@ def main() -> int:
     with fsspec.filesystem("https").open(SOURCE) as f:
         num_row_groups = pq.ParquetFile(f).metadata.num_row_groups
     batches = [list(range(i, min(i + BATCH_SIZE, num_row_groups))) for i in range(0, num_row_groups, BATCH_SIZE)]
-    print(f"Reading {num_row_groups} row groups in {len(batches)} batches (6 columns, ~470 MB, {WORKERS} in parallel)...", flush=True)
+    print(f"Reading {num_row_groups} row groups in {len(batches)} batches ({len(COLUMNS)} columns, ~470 MB, {WORKERS} in parallel)...", flush=True)
 
     by_code: dict[str, list] = {}
     done = 0
@@ -158,7 +188,7 @@ def main() -> int:
         for future in as_completed(futures):
             for row in future.result():
                 existing = by_code.get(row[0])
-                if existing is None or (row[-1] or 0) > (existing[-1] or 0):
+                if existing is None or (row[MODIFIED] or 0) > (existing[MODIFIED] or 0):
                     by_code[row[0]] = row
             done += 1
             if done % 5 == 0 or done == len(batches):

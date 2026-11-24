@@ -5,6 +5,7 @@ import { AllergenChips } from '@/components/donate/allergen-chips';
 import { ExpiryDateField } from '@/components/donate/expiry-date-field';
 import { FoodTypeSelect } from '@/components/donate/food-type-select';
 import { FormField } from '@/components/donate/form-field';
+import { Notice } from '@/components/donate/notice';
 import { NutritionSection } from '@/components/donate/nutrition-section';
 import { PhotoField } from '@/components/donate/photo-field';
 import { ThemedText } from '@/components/themed-text';
@@ -13,7 +14,7 @@ import { TextField } from '@/components/ui/text-field';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { Allergen, FoodCategory, FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
-import type { DonationDraft, PhotoKind } from '@/lib/donations/types';
+import type { DonationDraft, NutritionDraft, PhotoKind } from '@/lib/donations/types';
 import { validateDraft, type FieldKey } from '@/lib/donations/validate';
 import { deletePhoto } from '@/lib/local-db';
 
@@ -63,6 +64,14 @@ export function DonationForm({ draft, onChange, categories, foodTypes, allergens
       set({ photos: draft.photos.filter((p) => p.ref !== ref) });
     },
   });
+
+  // A scan fills nutrition and pre-selects OFF's allergens on top of the donor's own picks; it never unselects.
+  // Codes missing from the allergens table are dropped so submit_donation's foreign key can't fail.
+  function handleAutofill(nutrition: NutritionDraft, offCodes: string[]) {
+    const known = offCodes.filter((code) => allergens.some((a) => a.code === code));
+    if (known.length === 0) return set({ nutrition });
+    set({ nutrition, allergenCodes: [...new Set([...draft.allergenCodes, ...known])], allergensFromOff: true });
+  }
 
   function handleSubmit() {
     if (validation.firstInvalid) {
@@ -142,6 +151,7 @@ export function DonationForm({ draft, onChange, categories, foodTypes, allergens
                 })
               }
             />
+            {draft.allergensFromOff ? <Notice text="Pre-selected from Open Food Facts – check the package." /> : null}
           </FormField>
 
           <NutritionSection
@@ -152,6 +162,7 @@ export function DonationForm({ draft, onChange, categories, foodTypes, allergens
             showErrors={showErrors}
             error={errors.nutrition}
             onLayout={(e) => setPosition('nutrition', e)}
+            onAutofill={handleAutofill}
           />
         </View>
       </ScrollView>

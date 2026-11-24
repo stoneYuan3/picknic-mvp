@@ -25,7 +25,7 @@ Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Fro
 - **Table grants:** new tables are not exposed to the API by default. Every migration that creates a table must `grant` the needed privileges to `authenticated` alongside its RLS policies.
 
 ## Current phase
-- Phase 1 is the donation system. Built so far: auth, the Vote / Donate / Fridge feed / Profile tabs, the donate form with offline drafts and upload queue, the offline Open Food Facts barcode lookup (`scripts/off/`), and the PWA offline shell (`npm run build:web`).
+- Phase 1 is the donation system. Built so far: auth, the Vote / Donate / Fridge feed / Profile tabs, the donate form with offline drafts and upload queue, the offline Open Food Facts barcode lookup (`scripts/off/`; a scan also pre-selects OFF's "contains" allergens, an addition to the form spec), and the PWA offline shell (`npm run build:web`).
 - Next: the expired-photo cleanup job, then the Fridge feed and My Donations reading real donations.
 - The voting board and notifications come later; the voting design isn't settled yet.
 - The web build is a static single-page app (`web.output: "single"`). The service worker only runs in production builds, so test offline behaviour with `npm run build:web` + `npx serve dist`.
