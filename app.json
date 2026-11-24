@@ -22,8 +22,8 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "PicNic",
-      "shortName": "PicNic",
+      "name": "PickNic",
+      "shortName": "PickNic",
       "themeColor": "#1F5A3A",
       "backgroundColor": "#F5F5F2"
     },
@@ -43,15 +43,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "PicNic uses the camera to photograph donations and scan barcodes.",
+          "cameraPermission": "PickNic uses the camera to photograph donations and scan barcodes.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "PicNic lets you choose donation photos from your library.",
-          "cameraPermission": "PicNic uses the camera to photograph donations."
+          "photosPermission": "PickNic lets you choose donation photos from your library.",
+          "cameraPermission": "PickNic uses the camera to photograph donations."
         }
       ]
     ],

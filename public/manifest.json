@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "PicNic",
-  "short_name": "PicNic",
+  "name": "PickNic",
+  "short_name": "PickNic",
   "description": "Vote for and donate food for the campus community fridge.",
   "start_url": "/",
   "scope": "/",

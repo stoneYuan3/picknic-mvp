@@ -8,12 +8,12 @@ type ScreenHeaderProps = {
   subtitle?: string;
 };
 
-// PicNic wordmark followed by the screen title, as in the prototype header
+// PickNic wordmark followed by the screen title, as in the prototype header
 export function ScreenHeader({ title, subtitle }: ScreenHeaderProps) {
   return (
     <View style={styles.container}>
       <ThemedText type="subtitle" themeColor="primary" style={styles.logo}>
-        PicNic
+        PickNic
       </ThemedText>
       <ThemedText type="title">{title}</ThemedText>
       {subtitle ? (

@@ -65,6 +65,7 @@ function RootNavigator() {
         <Stack.Protected guard={!!session} redirectTo="/sign-in">
           <Stack.Screen name="(app)" />
           <Stack.Screen name="donation/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="donation/[id]" />
         </Stack.Protected>
         {/* First allowed screen is the redirect target, so sign-in comes first */}
         <Stack.Protected guard={!session}>

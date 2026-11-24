@@ -1,27 +1,15 @@
 // On-device storage for native builds (same API as local-db.web.ts): SQLite key/value store for
-// lists, drafts and the queue, a SQLite table for OFF products, and JPEG files in the document directory.
+// lists, drafts and the queue, and JPEG files in the document directory.
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
 import Storage from 'expo-sqlite/kv-store';
 
 import type { DonationDraft, QueueItem } from '@/lib/donations/types';
-import type { OffRecord, OffVersion } from '@/lib/off/types';
 
 const DRAFT_PREFIX = 'draft:';
 const QUEUE_PREFIX = 'queue:';
 const photoDir = new Directory(Paths.document, 'donation-photos');
-
-let offDb: Promise<SQLite.SQLiteDatabase> | null = null;
-function getOffDb() {
-  offDb ??= SQLite.openDatabaseAsync('picnic-off.db').then(async (database) => {
-    await database.execAsync(
-      'CREATE TABLE IF NOT EXISTS off_products (code TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL);',
-    );
-    return database;
-  });
-  return offDb;
-}
 
 export async function requestPersistentStorage(): Promise<void> {
   // Native app storage isn't evicted like browser storage
@@ -44,26 +32,11 @@ async function listByPrefix<T>(prefix: string): Promise<T[]> {
 }
 
 // ---------- Open Food Facts ----------
-export async function replaceOffProducts(records: OffRecord[], version: OffVersion): Promise<void> {
-  const database = await getOffDb();
-  await database.withExclusiveTransactionAsync(async (tx) => {
-    await tx.execAsync('DELETE FROM off_products;');
-    const insert = await tx.prepareAsync('INSERT OR REPLACE INTO off_products (code, data) VALUES ($code, $data)');
-    try {
-      for (const record of records) {
-        await insert.executeAsync({ $code: record.code, $data: JSON.stringify(record) });
-      }
-    } finally {
-      await insert.finalizeAsync();
-    }
-  });
-  await setKV('offVersion', version);
-}
-
-export async function getOffProduct(code: string): Promise<OffRecord | undefined> {
-  const database = await getOffDb();
-  const row = await database.getFirstAsync<{ data: string }>('SELECT data FROM off_products WHERE code = ?', code);
-  return row ? (JSON.parse(row.data) as OffRecord) : undefined;
+// v3 looks products up online: delete the offline OFF database earlier variations downloaded (~14 MB)
+export async function clearOffProducts(): Promise<void> {
+  if ((await getKV('offVersion')) === undefined) return;
+  await SQLite.deleteDatabaseAsync('picnic-off.db').catch(() => undefined);
+  await Storage.removeItemAsync('offVersion');
 }
 
 // ---------- drafts ----------

@@ -1,4 +1,4 @@
-# PicNic
+# PickNic
 
 @AGENTS.md
 
@@ -25,8 +25,11 @@ Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Fro
 - **Table grants:** new tables are not exposed to the API by default. Every migration that creates a table must `grant` the needed privileges to `authenticated` alongside its RLS policies.
 
 ## Current phase
-- Phase 1 is the donation system. Built so far: auth, the Vote / Donate / Fridge feed / Profile tabs, the donate form with offline drafts and upload queue, the offline Open Food Facts barcode lookup (`scripts/off/`), and the PWA offline shell (`npm run build:web`).
-- Next: the expired-photo cleanup job, then the Fridge feed and My Donations reading real donations.
+- Phase 1 is the donation system. The team is reviewing donation-flow variations, one git branch each; the database supports all of them (migrations must stay non-destructive and land on `master` first):
+  - `master` / `allergen` / `v2`: offline Open Food Facts copy (`scripts/off/`) auto-fills nutrition facts; v2 also pre-selects allergens
+  - `v3` (this branch): the donor adds photos (food, nutrition label, ingredient list), the expiry date and an optional barcode. The donation page shows a "PickNic Summary" fetched live from the Open Food Facts API by barcode; there's no OFF copy on the device. Plan: `#doc/claude-plans/variation-3-barcode-summary.md`
+- Built on v3: auth, the Vote / Donate / Fridge feed / Profile tabs, the donate form with offline drafts and upload queue, the Fridge feed and donation page, and the PWA offline shell (`npm run build:web`). Only donating must work offline; the PickNic Summary needs internet.
+- Next: the expired-photo cleanup job, then My Donations.
 - The voting board and notifications come later; the voting design isn't settled yet.
 - The web build is a static single-page app (`web.output: "single"`). The service worker only runs in production builds, so test offline behaviour with `npm run build:web` + `npx serve dist`.
 

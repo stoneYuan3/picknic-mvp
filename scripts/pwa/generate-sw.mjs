@@ -26,6 +26,29 @@ const { count, size, warnings } = await generateSW({
         cacheableResponse: { statuses: [0, 200] },
       },
     },
+    {
+      // Donation photos (private bucket, signed URLs). Each signing adds a new ?token=, so the cache key drops the
+      // query and keys by path: a photo seen once still shows offline, where the app requests the path unsigned.
+      urlPattern: ({ url }) => url.pathname.includes('/storage/v1/object/sign/donation-photos/'),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'donation-photos',
+        expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 14 },
+        cacheableResponse: { statuses: [200] },
+        plugins: [
+          {
+            // <img> requests are no-cors, so their responses are opaque (uncacheable here, and padded to ~7 MB
+            // each in Chrome's quota). Storage sends Access-Control-Allow-Origin: *, so fetch them as CORS instead.
+            requestWillFetch: async ({ request }) => new Request(request.url, { mode: 'cors', credentials: 'omit' }),
+            cacheKeyWillBeUsed: async ({ request }) => {
+              const url = new URL(request.url);
+              url.search = '';
+              return url.href;
+            },
+          },
+        ],
+      },
+    },
   ],
 });
 
