@@ -29,6 +29,7 @@ Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Fro
   - `master` / `allergen` / `v2`: offline Open Food Facts copy (`scripts/off/`) auto-fills nutrition facts; v2 also pre-selects allergens
   - `v3` (this branch): the donor adds photos (food, nutrition label, ingredient list), the expiry date and an optional barcode. The donation page shows a "PickNic Summary" fetched live from the Open Food Facts API by barcode; there's no OFF copy on the device. Plan: `#doc/claude-plans/variation-3-barcode-summary.md`
 - Built on v3: auth, the Vote / Donate / Fridge feed / Profile tabs, the donate form with offline drafts and upload queue, the Fridge feed and donation page, and the PWA offline shell (`npm run build:web`). Only donating must work offline; the PickNic Summary needs internet.
+- Guided capture (web only) for nutrition-label and ingredient photos: live light/glare/blur/steadiness checks with auto-capture, no libraries. Native still uses the system camera. Plan: `#doc/claude-plans/photo-capture-guidance.md`
 - Next: the expired-photo cleanup job, then My Donations.
 - The voting board and notifications come later; the voting design isn't settled yet.
 - The web build is a static single-page app (`web.output: "single"`). The service worker only runs in production builds, so test offline behaviour with `npm run build:web` + `npx serve dist`.

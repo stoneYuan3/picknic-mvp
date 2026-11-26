@@ -110,11 +110,11 @@ export function DonationForm({ draft, onChange, categories, foodTypes, onSubmit,
           </FormField>
 
           <FormField label="Nutrition facts photo" helper="Optional: a photo of the Nutrition Facts table.">
-            <PhotoField refs={refsOf('nutrition_label')} max={1} {...photoHandlers('nutrition_label')} />
+            <PhotoField refs={refsOf('nutrition_label')} max={1} guide="nutrition_label" {...photoHandlers('nutrition_label')} />
           </FormField>
 
           <FormField label="Ingredient list photo" helper="Optional: a photo of the ingredients list, including any “Contains” line.">
-            <PhotoField refs={refsOf('ingredients')} max={1} {...photoHandlers('ingredients')} />
+            <PhotoField refs={refsOf('ingredients')} max={1} guide="ingredients" {...photoHandlers('ingredients')} />
           </FormField>
 
           <FormField
