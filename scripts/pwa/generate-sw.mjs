@@ -2,6 +2,7 @@
 // precaches the app shell (JS, CSS, fonts, icons, ZXing WebAssembly) and caches food type icons after first use.
 // Fonts live under dist/assets/node_modules/, which Workbox skips by default; without them a cold start offline
 // never gets past the splash screen.
+// Push and notification-click handlers come from public/push-sw.js.
 // Supabase data and auth requests are never cached. A new version applies on the next app open.
 import { generateSW } from 'workbox-build';
 
@@ -15,6 +16,7 @@ const { count, size, warnings } = await generateSW({
   cleanupOutdatedCaches: true,
   clientsClaim: true,
   skipWaiting: false,
+  importScripts: ['push-sw.js'], // donation push notifications (public/push-sw.js)
   runtimeCaching: [
     {
       // Official food type icons (public bucket); safe to cache because a new photo gets a new filename

@@ -3,11 +3,26 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import {
+  GUIDED_CAMERA_SUPPORTED,
+  GuidedCamera,
+  requestMotionPermission,
+  type GuideKind,
+} from '@/components/donate/guided-camera';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getPhotoUri } from '@/lib/local-db';
+import { checkPhotoQuality } from '@/lib/photo-check';
+import type { FrameIssue } from '@/lib/photo-quality';
 import { capturePhoto, PhotoPermissionError, type PhotoSource } from '@/lib/photos';
+
+const GALLERY_ISSUES: Record<FrameIssue, string> = {
+  dark: 'too dark',
+  bright: 'washed out',
+  glare: 'shiny with glare',
+  blurry: 'blurry',
+};
 
 type PhotoFieldProps = {
   refs: string[]; // stored photo refs of this kind, in order
@@ -16,13 +31,33 @@ type PhotoFieldProps = {
   onAdd: (ref: string) => void;
   onReplace: (oldRef: string, newRef: string) => void;
   onRemove: (ref: string) => void;
+  guide?: GuideKind; // label photos: open the guided camera (web) and check gallery picks
 };
 
 // Thumbnails with Retake / Remove, plus camera or gallery buttons while there's room (spec §5.3)
-export function PhotoField({ refs, max, invalid, onAdd, onReplace, onRemove }: PhotoFieldProps) {
+export function PhotoField({ refs, max, invalid, onAdd, onReplace, onRemove, guide }: PhotoFieldProps) {
   const theme = useTheme();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<{ ref: string; text: string } | null>(null); // gallery photo looks poor
+  const [guided, setGuided] = useState<{ replacing?: string } | null>(null); // guided camera open
+
+  const guidedCamera = !!guide && GUIDED_CAMERA_SUPPORTED;
+
+  function store(ref: string, replacing?: string) {
+    if (replacing) onReplace(replacing, ref);
+    else onAdd(ref);
+  }
+
+  function takePhoto(replacing?: string) {
+    if (!guidedCamera) {
+      void capture('camera', replacing);
+      return;
+    }
+    requestMotionPermission(); // must run inside the tap on iOS
+    setError(null);
+    setGuided({ replacing });
+  }
 
   async function capture(source: PhotoSource, replacing?: string) {
     setError(null);
@@ -30,8 +65,12 @@ export function PhotoField({ refs, max, invalid, onAdd, onReplace, onRemove }: P
     try {
       const ref = await capturePhoto(source);
       if (ref) {
-        if (replacing) onReplace(replacing, ref);
-        else onAdd(ref);
+        store(ref, replacing);
+        if (guide && source === 'library') {
+          const uri = await getPhotoUri(ref);
+          const issue = uri ? await checkPhotoQuality(uri) : null;
+          if (issue) setWarning({ ref, text: `This photo looks ${GALLERY_ISSUES[issue]}, so the label may be hard to read. You may want to retake it.` });
+        }
       }
     } catch (e) {
       setError(e instanceof PhotoPermissionError ? e.message : 'Couldn’t save that photo. Please try again.');
@@ -48,7 +87,7 @@ export function PhotoField({ refs, max, invalid, onAdd, onReplace, onRemove }: P
             <View key={ref} style={styles.thumbColumn}>
               <Thumb photoRef={ref} />
               <View style={styles.thumbActions}>
-                <SmallAction label="Retake" onPress={() => capture('camera', ref)} />
+                <SmallAction label="Retake" onPress={() => takePhoto(ref)} />
                 <SmallAction label="Remove" onPress={() => onRemove(ref)} />
               </View>
             </View>
@@ -58,16 +97,39 @@ export function PhotoField({ refs, max, invalid, onAdd, onReplace, onRemove }: P
 
       {refs.length < max ? (
         <View style={styles.addRow}>
-          <AddButton icon="camera" label="Take photo" invalid={invalid} disabled={busy} onPress={() => capture('camera')} />
+          <AddButton icon="camera" label="Take photo" invalid={invalid} disabled={busy} onPress={() => takePhoto()} />
           <AddButton icon="image" label="From gallery" invalid={invalid} disabled={busy} onPress={() => capture('library')} />
           {busy ? <ActivityIndicator color={theme.primary} /> : null}
         </View>
+      ) : null}
+
+      {warning && refs.includes(warning.ref) ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {warning.text}
+        </ThemedText>
       ) : null}
 
       {error ? (
         <ThemedText type="small" themeColor="danger">
           {error}
         </ThemedText>
+      ) : null}
+
+      {guidedCamera && guide && guided ? (
+        <GuidedCamera
+          visible
+          kind={guide}
+          onCaptured={(ref) => {
+            store(ref, guided.replacing);
+            setGuided(null);
+          }}
+          onCancel={() => setGuided(null)}
+          onFallback={() => {
+            const replacing = guided.replacing;
+            setGuided(null);
+            void capture('camera', replacing);
+          }}
+        />
       ) : null}
     </View>
   );

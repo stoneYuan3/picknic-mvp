@@ -33,11 +33,15 @@ async function pick(source: PhotoSource): Promise<ImagePicker.ImagePickerAsset |
 export async function capturePhoto(source: PhotoSource): Promise<string | null> {
   const asset = await pick(source);
   if (!asset) return null;
+  return storePhoto(asset.uri, asset.width, asset.height);
+}
 
-  const context = ImageManipulator.manipulate(asset.uri);
-  const longest = Math.max(asset.width, asset.height);
+// Shrinks and re-encodes an image, then stores it locally; returns the photo ref. Also used by the guided camera.
+export async function storePhoto(uri: string, width: number, height: number): Promise<string> {
+  const context = ImageManipulator.manipulate(uri);
+  const longest = Math.max(width, height);
   if (longest > MAX_SIDE) {
-    context.resize(asset.width >= asset.height ? { width: MAX_SIDE } : { height: MAX_SIDE });
+    context.resize(width >= height ? { width: MAX_SIDE } : { height: MAX_SIDE });
   }
   const image = await context.renderAsync();
   const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: JPEG_QUALITY });
