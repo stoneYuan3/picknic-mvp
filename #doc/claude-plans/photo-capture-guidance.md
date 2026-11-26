@@ -12,7 +12,7 @@ Donors photograph the nutrition label and ingredient list in the donate form. To
 
   All thresholds are named constants, and a dev-only readout shows the live values so we can tune them on real packaging.
 - **Steadiness/angle:** the browser's `DeviceOrientationEvent`. On iOS, permission is requested when the donor taps "Take photo". The angle check is a **soft hint only** and never blocks capture: a label on a can or a bag held in the hand can be at any angle relative to the phone. The more useful signal is jitter (orientation changing between frames), which feeds the "Hold still" message.
-- **Auto-capture:** once all checks have passed for about 1 second (shown as a filling ring), draw the full-resolution video frame to a canvas and pass the result to the existing resize and save pipeline. A manual shutter button is always available, and after about 8 seconds without a pass the hint changes to "Take anyway", so a donation is never blocked.
+- **Manual shutter, locked to the checks:** the shutter only unlocks (turns green) while every check passes; nothing is captured automatically and there's no override. A donor whose package never passes can cancel and use "From gallery" (or "Use phone camera" if camera access is refused). *(Revised from the first version, which auto-captured after 1 s.)*
 - **Torch:** when the frame is too dark and the camera reports `torch` capability (Android Chrome), show a "Turn on light" button. iOS Safari doesn't support it, so the button is simply hidden there.
 - **Gallery photos:** run the same analyzer once on a photo picked from the gallery and show a non-blocking warning, for example "This photo looks blurry, retake?".
 - **Perspective correction (OpenCV.js/jscanify):** left out, for the reasons in the brief: a large download, and packaging is often curved.
@@ -44,8 +44,8 @@ Frontend spec §5.3 doesn't define capture guidance. This is a new behaviour the
    - A dark room shows "Too dark" (and the torch button on Android).
    - A glossy package under a lamp shows "Glare".
    - Moving the phone shows "Hold still".
-   - A good shot captures automatically after about 1 second, and the thumbnail appears.
-   - Manual shutter and "Take anyway" both work.
+   - The shutter stays grey and can't be tapped while any check fails.
+   - It turns green on a good, steady shot; a tap saves the photo and the thumbnail appears. Nothing is captured without a tap.
    - Cancel releases the camera (the indicator light goes off).
 3. Turn on airplane mode, reload the installed PWA, and confirm guided capture still works and the draft saves.
 4. Pick a blurry photo from the gallery and confirm the warning appears and the photo is still accepted.

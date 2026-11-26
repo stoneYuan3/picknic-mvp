@@ -22,9 +22,8 @@ export const GUIDED_CAMERA_SUPPORTED = true;
 
 const ANALYSIS_WIDTH = 320;
 const TICK_MS = 125; // ~8 checks a second
-const HOLD_MS = 1000; // all checks must pass this long before auto-capture
-const TAKE_ANYWAY_MS = 8000; // after this, invite a manual shot so a donation is never blocked
 const MOVING_DEGREES = 3; // orientation change between ticks that counts as moving
+const GOOD = '#8FD1A5'; // frame and shutter colour while every check passes
 
 const GUIDES: Record<GuideKind, { label: string; aspect: number }> = {
   nutrition_label: { label: 'Fit the Nutrition Facts table here', aspect: 3 / 4 },
@@ -60,31 +59,25 @@ function tiltHint(beta: number | null, gamma: number | null): string | null {
   return null;
 }
 
-// Full-screen camera that coaches the donor (light, glare, focus, steadiness) and takes the photo
-// automatically once the label inside the frame looks readable.
+// Full-screen camera that coaches the donor (light, glare, focus, steadiness). The shutter only unlocks while
+// every check passes; there's no override, so a package that never passes goes through "From gallery" instead.
 export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }: GuidedCameraProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const capturingRef = useRef(false);
+  const passingRef = useRef(false); // latest check result, read by capture() without waiting for a render
 
   // PhotoField mounts this fresh for every shot, so state starts clean each time
   const [status, setStatus] = useState<Status>(() => (cameraAvailable() ? 'starting' : 'unavailable'));
   const [issue, setIssue] = useState<Issue | null>(null);
-  const [progress, setProgress] = useState(0); // 0–1 towards auto-capture
+  const [hasChecked, setHasChecked] = useState(false); // keeps the shutter locked until the first frame is checked
   const [tip, setTip] = useState<string | null>(null);
-  const [takeAnyway, setTakeAnyway] = useState(false);
   const [torch, setTorch] = useState<{ supported: boolean; on: boolean }>({ supported: false, on: false });
   const [stats, setStats] = useState<FrameStats | null>(null);
   const [saveError, setSaveError] = useState(false);
 
   const guide = GUIDES[kind];
-
-  // The analysis loop calls the latest capture (and so the latest onCaptured) through this ref
-  const captureRef = useRef(capture);
-  useEffect(() => {
-    captureRef.current = capture;
-  });
 
   // Open the camera while visible; stop every track on close so the camera light goes off
   useEffect(() => {
@@ -128,14 +121,12 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
     };
   }, [visible]);
 
-  // Analysis loop: crop the guide frame from the video, downscale, check, and auto-capture after a steady pass
+  // Analysis loop: crop the guide frame from the video, downscale and check it; the result locks or unlocks the shutter
   useEffect(() => {
     if (!visible || status !== 'live') return;
 
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d', { willReadFrequently: true });
-    const openedAt = Date.now();
-    let passingSince: number | null = null;
     let lastBeta = orientation.beta;
     let lastGamma = orientation.gamma;
 
@@ -159,18 +150,11 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
       lastGamma = gamma;
 
       const next: Issue | null = assessFrame(frameStats) ?? (moving ? 'moving' : null);
-      const now = Date.now();
-      if (next) passingSince = null;
-      else passingSince ??= now;
-      const held = passingSince === null ? 0 : Math.min(1, (now - passingSince) / HOLD_MS);
-
+      passingRef.current = next === null;
       setIssue(next);
-      setProgress(held);
+      setHasChecked(true);
       setTip(tiltHint(beta, gamma));
-      setTakeAnyway(now - openedAt > TAKE_ANYWAY_MS);
       if (__DEV__) setStats(frameStats);
-
-      if (held >= 1) void captureRef.current();
     }, TICK_MS);
 
     return () => clearInterval(timer);
@@ -178,7 +162,7 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
 
   async function capture() {
     const video = videoRef.current;
-    if (capturingRef.current || !video || !video.videoWidth) return;
+    if (capturingRef.current || !passingRef.current || !video || !video.videoWidth) return;
     capturingRef.current = true;
     setStatus('saving');
     setSaveError(false);
@@ -223,12 +207,12 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
       ? 'Saving photo…'
       : saveError
         ? 'Couldn’t save that photo. Please try again.'
-        : issue
-          ? ISSUE_HINTS[issue]
-          : progress > 0
-            ? 'Looks good. Hold still…'
-            : 'Line up the label inside the frame';
-  const good = ready && !issue && progress > 0;
+        : !hasChecked
+          ? 'Line up the label inside the frame'
+          : issue
+            ? ISSUE_HINTS[issue]
+            : 'Looks good. Tap the button to take the photo';
+  const canShoot = status === 'live' && hasChecked && issue === null;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
@@ -247,11 +231,6 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
               <ThemedText type="smallBold" style={styles.lightText}>
                 {ready ? message : status === 'starting' ? 'Starting camera…' : ' '}
               </ThemedText>
-              {ready ? (
-                <View style={styles.progressTrack}>
-                  <View style={[styles.progressFill, { width: `${Math.round(progress * 100)}%` }]} />
-                </View>
-              ) : null}
             </View>
             {ready && tip ? (
               <ThemedText type="small" style={styles.lightText}>
@@ -278,7 +257,7 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
                   maxWidth: 380,
                   maxHeight: '100%',
                   aspectRatio: String(guide.aspect),
-                  border: `3px solid ${good ? '#8FD1A5' : '#FFFFFF'}`,
+                  border: `3px solid ${canShoot ? GOOD : '#FFFFFF'}`,
                   borderRadius: 14,
                   boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.45)',
                   boxSizing: 'border-box',
@@ -305,17 +284,17 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Take photo"
-                  disabled={status === 'saving'}
+                  accessibilityState={{ disabled: !canShoot }}
+                  disabled={!canShoot}
                   onPress={() => void capture()}
-                  style={({ pressed }) => [styles.shutter, (pressed || status === 'saving') && styles.dimmed]}>
-                  <View style={styles.shutterInner} />
+                  style={({ pressed }) => [
+                    styles.shutter,
+                    canShoot && { borderColor: GOOD },
+                    (pressed || !canShoot) && styles.dimmed,
+                  ]}>
+                  <View style={[styles.shutterInner, canShoot && { backgroundColor: GOOD }]} />
                 </Pressable>
               </View>
-            ) : null}
-            {ready && takeAnyway && issue ? (
-              <ThemedText type="small" style={[styles.lightText, styles.center]}>
-                Can’t get it right? Tap the button to take the photo anyway.
-              </ThemedText>
             ) : null}
             <Button title="Cancel" variant="secondary" onPress={onCancel} />
           </View>
@@ -371,17 +350,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderRadius: 14,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
-  progressTrack: {
-    alignSelf: 'stretch',
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: 4,
-    backgroundColor: '#8FD1A5',
   },
   frameArea: {
     flex: 1,
