@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "picnic-mvp",
-    "slug": "picnic-mvp",
+    "name": "PickNic",
+    "slug": "picknic-mvp",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "picnicmvp",
+    "scheme": "picknic",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"

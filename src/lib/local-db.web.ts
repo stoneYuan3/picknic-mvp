@@ -7,6 +7,7 @@ import type { DonationDraft, QueueItem } from '@/lib/donations/types';
 type KvRow = { key: string; value: unknown };
 type PhotoRow = { ref: string; blob: Blob };
 
+// Keep the old 'picnic' spelling: renaming would open an empty database and lose drafts and queued uploads
 const db = new Dexie('picnic') as Dexie & {
   kv: EntityTable<KvRow, 'key'>;
   drafts: EntityTable<DonationDraft, 'id'>;

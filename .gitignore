@@ -47,3 +47,6 @@ scripts/off/out/
 
 # Copied from node_modules at build time (scripts/pwa/copy-zxing.mjs)
 public/zxing/
+
+# Python bytecode
+__pycache__/

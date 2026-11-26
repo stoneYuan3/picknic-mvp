@@ -27,7 +27,7 @@ npx supabase storage cp scripts/off/out/version.json ss:///off-data/version.json
    - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = your `sb_publishable_…` key
 
    These are built into the app at build time. After changing them, **redeploy**.
-5. Deploy and note the URL, e.g. `https://picnic-xxx.vercel.app`.
+5. Deploy and note the URL, e.g. `https://picknic-xxx.vercel.app`.
 
 ## 3. Point Supabase Auth at the deployment
 In Supabase, go to **Authentication → URL Configuration**:
