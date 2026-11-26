@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { CatalogState } from '@/components/food/catalog-state';
 import { CategoryChips } from '@/components/food/category-chips';
 import { FoodTypeTile } from '@/components/food/food-type-tile';
+import { NotificationPrompt } from '@/components/notification-prompt';
 import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
 import { Spacing } from '@/constants/theme';
@@ -44,6 +45,7 @@ export default function VoteScreen() {
           <CatalogState loading={loading} error={error} empty={!loading && !error} onRetry={reload} />
         }
       />
+      <NotificationPrompt />
     </TabScreen>
   );
 }

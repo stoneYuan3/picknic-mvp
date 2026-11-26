@@ -31,7 +31,8 @@ Requirements live in `#doc/` (App Context, Donation DB design, Donation Form Fro
 - Built on v3: auth, the Vote / Donate / Fridge feed / Profile tabs, the donate form with offline drafts and upload queue, the Fridge feed and donation page, and the PWA offline shell (`npm run build:web`). Only donating must work offline; the PickNic Summary needs internet.
 - Guided capture (web only) for nutrition-label and ingredient photos: live light/glare/blur/steadiness checks; the shutter unlocks only while all checks pass (no override), no libraries. Native still uses the system camera. Plan: `#doc/claude-plans/photo-capture-guidance.md`
 - Next: the expired-photo cleanup job, then My Donations.
-- The voting board and notifications come later; the voting design isn't settled yet.
+- Donation push notifications (Web Push, built on v3): every opted-in user except the donor gets "An Item is Donated" when a donation reaches the server. Asked once on the Vote tab after first sign-in; Profile has a switch. Trigger + `pg_net` → Edge Function `supabase/functions/notify-donation` (Deno; excluded from tsc/eslint). Native push is post-MVP. The migration `20261126120000_push_notifications.sql` was made on v3 and must be cherry-picked to `master`. Plan and one-off setup (VAPID keys, function secrets, Vault entries, `EXPO_PUBLIC_VAPID_PUBLIC_KEY`): `#doc/claude-plans/donation-notifications.md`
+- The voting board and vote notifications come later; the voting design isn't settled yet.
 - The web build is a static single-page app (`web.output: "single"`). The service worker only runs in production builds, so test offline behaviour with `npm run build:web` + `npx serve dist`.
 
 ## Dev Report
