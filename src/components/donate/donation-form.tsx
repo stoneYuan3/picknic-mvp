@@ -1,17 +1,16 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
-import { AllergenChips } from '@/components/donate/allergen-chips';
+import { BarcodeField } from '@/components/donate/barcode-field';
 import { ExpiryDateField } from '@/components/donate/expiry-date-field';
 import { FoodTypeSelect } from '@/components/donate/food-type-select';
 import { FormField } from '@/components/donate/form-field';
-import { NutritionSection } from '@/components/donate/nutrition-section';
 import { PhotoField } from '@/components/donate/photo-field';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import type { Allergen, FoodCategory, FoodType } from '@/hooks/use-food-catalog';
+import type { FoodCategory, FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import type { DonationDraft, PhotoKind } from '@/lib/donations/types';
 import { validateDraft, type FieldKey } from '@/lib/donations/validate';
@@ -22,22 +21,19 @@ type DonationFormProps = {
   onChange: (next: DonationDraft) => void;
   categories: FoodCategory[];
   foodTypes: FoodType[];
-  allergens: Allergen[];
   onSubmit: () => void;
   submitting: boolean;
 };
 
-// The donation form (spec §4–§7): one scrolling screen, Submit always visible at the bottom
-export function DonationForm({ draft, onChange, categories, foodTypes, allergens, onSubmit, submitting }: DonationFormProps) {
+// The donation form (v3): photos, expiry date and an optional barcode; one scrolling screen, Submit always visible.
+// Nutrition and allergens aren't collected – the detail page shows them from Open Food Facts via the barcode.
+export function DonationForm({ draft, onChange, categories, foodTypes, onSubmit, submitting }: DonationFormProps) {
   const theme = useTheme();
   const [showErrors, setShowErrors] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Partial<Record<FieldKey, number>>>({});
 
-  const foodType = foodTypes.find((t) => t.id === draft.foodTypeId) ?? null;
-  const category = categories.find((c) => c.id === foodType?.category_id) ?? null;
-  const requireNutritions = foodType ? (category?.require_nutritions ?? null) : null;
-  const validation = validateDraft(draft, requireNutritions);
+  const validation = validateDraft(draft);
   // Errors appear after the first Submit attempt; a server rejection of the food type shows straight away
   const errors: typeof validation.errors = showErrors
     ? validation.errors
@@ -117,8 +113,8 @@ export function DonationForm({ draft, onChange, categories, foodTypes, allergens
             <PhotoField refs={refsOf('nutrition_label')} max={1} {...photoHandlers('nutrition_label')} />
           </FormField>
 
-          <FormField label="Expiry date photo" required error={errors.expiryPhoto} onLayout={(e) => setPosition('expiryPhoto', e)}>
-            <PhotoField refs={refsOf('expiry')} max={1} invalid={!!errors.expiryPhoto} {...photoHandlers('expiry')} />
+          <FormField label="Ingredient list photo" helper="Optional: a photo of the ingredients list, including any “Contains” line.">
+            <PhotoField refs={refsOf('ingredients')} max={1} {...photoHandlers('ingredients')} />
           </FormField>
 
           <FormField
@@ -130,29 +126,13 @@ export function DonationForm({ draft, onChange, categories, foodTypes, allergens
             <ExpiryDateField value={draft.expiresOn} invalid={!!errors.expiresOn} onChange={(expiresOn) => set({ expiresOn })} />
           </FormField>
 
-          <FormField label="Allergens" helper="Tap any allergens listed on the package.">
-            <AllergenChips
-              allergens={allergens}
-              selected={draft.allergenCodes}
-              onToggle={(code) =>
-                set({
-                  allergenCodes: draft.allergenCodes.includes(code)
-                    ? draft.allergenCodes.filter((c) => c !== code)
-                    : [...draft.allergenCodes, code],
-                })
-              }
-            />
+          <FormField
+            label="Barcode"
+            helper="Optional: scan or type the numbers under the bars, so students can see the product’s nutrition and allergen info."
+            error={errors.barcode}
+            onLayout={(e) => setPosition('barcode', e)}>
+            <BarcodeField value={draft.barcode ?? ''} invalid={!!errors.barcode} onChange={(barcode) => set({ barcode })} />
           </FormField>
-
-          <NutritionSection
-            value={draft.nutrition}
-            onChange={(nutrition) => set({ nutrition })}
-            required={requireNutritions}
-            validation={validation.nutrition}
-            showErrors={showErrors}
-            error={errors.nutrition}
-            onLayout={(e) => setPosition('nutrition', e)}
-          />
         </View>
       </ScrollView>
 

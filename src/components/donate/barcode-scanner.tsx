@@ -59,7 +59,7 @@ export function BarcodeScanner({ visible, onScanned, onCancel, onManual }: Barco
           ) : (
             <View style={styles.permission}>
               <ThemedText style={[styles.lightText, styles.center]}>
-                PicNic needs the camera to scan the barcode. Nothing is saved.
+                PickNic needs the camera to scan the barcode. Nothing is saved.
               </ThemedText>
               <Button title="Allow camera" onPress={requestPermission} />
             </View>

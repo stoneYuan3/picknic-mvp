@@ -1,4 +1,4 @@
-# Deploying PicNic to Vercel (PWA)
+# Deploying PickNic to Vercel (PWA)
 
 The web build is a static single-page app with a service worker, so students can install it from the browser. `vercel.json` already tells Vercel how to build and serve it:
 
@@ -39,12 +39,12 @@ In Supabase, go to **Authentication → URL Configuration**:
 2. Install it:
    - **Android (Chrome):** ⋮ menu → **Install app**
    - **iPhone (Safari):** Share → **Add to Home Screen**
-3. Open PicNic from the home screen. It should be full-screen with the basket icon.
+3. Open PickNic from the home screen. It should be full-screen with the basket icon.
 4. Check the Vote and Donate lists and their icons, the barcode scanner, and photo capture.
 5. **Offline test:** after one online visit, switch on airplane mode, open the app, submit a donation, then turn the network back on. Check that it uploads and leaves **Profile → Pending uploads**.
 
 ## Notes
-- **Vercel Hobby (free) plan:** meant for non-commercial projects, which fits PicNic.
+- **Vercel Hobby (free) plan:** meant for non-commercial projects, which fits PickNic.
 - **Updates:** every push to the main branch redeploys. Installed apps pick up the new version the next time they're opened.
 - **Camera access** needs HTTPS. Vercel URLs are HTTPS; a phone visiting your computer's local-network address over plain HTTP won't get the camera.
 - **iPhone storage:** iPhone Safari may clear the data of a website that isn't installed after about 7 days without use. Installing it to the Home Screen avoids that.

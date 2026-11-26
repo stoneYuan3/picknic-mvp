@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
-import { emptyNutrition, type DonationDraft } from '@/lib/donations/types';
+import type { DonationDraft } from '@/lib/donations/types';
 import { enqueueDraft } from '@/lib/donations/upload-queue';
 import { deleteDraft, deletePhoto, getDraft, listDrafts, putDraft } from '@/lib/local-db';
 
@@ -22,9 +22,8 @@ function createDraft(foodTypeId: string | null): DonationDraft {
     itemName: '',
     foodTypeId,
     expiresOn: null,
-    allergenCodes: [],
+    barcode: '',
     photos: [],
-    nutrition: emptyNutrition(),
     serverError: null,
     updatedAt: Date.now(),
   };
@@ -36,7 +35,7 @@ type Phase = { kind: 'loading' } | { kind: 'prompt'; existing: DonationDraft } |
 export default function NewDonationScreen() {
   const { foodTypeId, draftId } = useLocalSearchParams<{ foodTypeId?: string; draftId?: string }>();
   const theme = useTheme();
-  const { categories, foodTypes, allergens } = useFoodCatalog();
+  const { categories, foodTypes } = useFoodCatalog();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [draft, setDraft] = useState<DonationDraft | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -126,7 +125,6 @@ export default function NewDonationScreen() {
             onChange={handleChange}
             categories={categories}
             foodTypes={foodTypes}
-            allergens={allergens}
             onSubmit={handleSubmit}
             submitting={submitting}
           />

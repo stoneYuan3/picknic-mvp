@@ -1,16 +1,14 @@
-// On-device storage for the web/PWA build (IndexedDB via Dexie): cached lists, OFF products,
-// donation drafts with their photo blobs, and the upload queue. Works offline.
+// On-device storage for the web/PWA build (IndexedDB via Dexie): cached lists, donation drafts with their
+// photo blobs, and the upload queue. Works offline.
 import { Dexie, type EntityTable } from 'dexie';
 
 import type { DonationDraft, QueueItem } from '@/lib/donations/types';
-import type { OffRecord, OffVersion } from '@/lib/off/types';
 
 type KvRow = { key: string; value: unknown };
 type PhotoRow = { ref: string; blob: Blob };
 
 const db = new Dexie('picnic') as Dexie & {
   kv: EntityTable<KvRow, 'key'>;
-  offProducts: EntityTable<OffRecord, 'code'>;
   drafts: EntityTable<DonationDraft, 'id'>;
   queue: EntityTable<QueueItem, 'id'>;
   photos: EntityTable<PhotoRow, 'ref'>;
@@ -23,6 +21,8 @@ db.version(1).stores({
   queue: 'id, queuedAt',
   photos: 'ref',
 });
+// v3 looks products up online, so the ~14 MB offline Open Food Facts table from earlier variations is deleted
+db.version(2).stores({ offProducts: null });
 
 // Ask the browser not to evict our data (iOS Safari otherwise may after ~7 days unused)
 export async function requestPersistentStorage(): Promise<void> {
@@ -33,7 +33,7 @@ export async function requestPersistentStorage(): Promise<void> {
   }
 }
 
-// ---------- key/value (cached catalog, allergens, OFF version) ----------
+// ---------- key/value (cached catalog, feed, donations, OFF summaries) ----------
 export async function getKV<T>(key: string): Promise<T | undefined> {
   const row = await db.kv.get(key);
   return row?.value as T | undefined;
@@ -43,17 +43,9 @@ export async function setKV(key: string, value: unknown): Promise<void> {
   await db.kv.put({ key, value });
 }
 
-// ---------- Open Food Facts ----------
-export async function replaceOffProducts(records: OffRecord[], version: OffVersion): Promise<void> {
-  await db.transaction('rw', db.offProducts, db.kv, async () => {
-    await db.offProducts.clear();
-    await db.offProducts.bulkPut(records);
-    await db.kv.put({ key: 'offVersion', value: version });
-  });
-}
-
-export async function getOffProduct(code: string): Promise<OffRecord | undefined> {
-  return db.offProducts.get(code);
+// Leftovers of the offline OFF copy (the table itself is dropped by the version 2 schema above)
+export async function clearOffProducts(): Promise<void> {
+  await db.kv.delete('offVersion');
 }
 
 // ---------- drafts ----------

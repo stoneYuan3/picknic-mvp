@@ -25,7 +25,7 @@ export function AuthScreen({ subtitle, error, children }: AuthScreenProps) {
             <ThemedView style={styles.column}>
               <ThemedView style={styles.header}>
                 <ThemedText type="subtitle" themeColor="primary">
-                  PicNic
+                  PickNic
                 </ThemedText>
                 <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>
               </ThemedView>

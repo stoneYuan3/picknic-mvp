@@ -1,6 +1,6 @@
 # Plan: Fridge feed + donation detail page
 
-Status: planned, not started. Updated after the offline cold-start fix (saved login + precached fonts).
+Status: built on branch `v3`, adapted to the v3 flow (see variation-3-barcode-summary.md).
 
 ## Context
 Donations upload to Supabase, but the Fridge feed tab is a hard-coded empty array (`src/app/(app)/feed.tsx:13-14`) and nothing reads the `donations` table. The user wants:

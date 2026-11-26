@@ -1,29 +1,11 @@
-import type { NutrientInputs, ServingUnit } from '@/lib/nutrition';
-import type { OffRecord } from '@/lib/off/types';
-
-export type PhotoKind = 'food' | 'nutrition_label' | 'expiry';
+// v3 donation flow: photos, expiry date and an optional barcode. Nutrition and allergens are not collected;
+// the detail page shows them live from Open Food Facts ("PickNic Summary").
+// 'expiry' only appears in drafts saved by an earlier variation; they still upload (the server allows at most 1)
+export type PhotoKind = 'food' | 'nutrition_label' | 'ingredients' | 'expiry';
 
 export type DraftPhoto = {
   ref: string; // key of the stored JPEG in local-db (blob on web, file on native)
   kind: PhotoKind;
-};
-
-export type NutritionMode = 'empty' | 'manual' | 'autofilled';
-
-export type NutritionDraft = {
-  mode: NutritionMode;
-  barcode: string | null;
-  // Manual-state note after a scan (spec §6.3)
-  notice: 'no_match' | 'not_ready' | null;
-  // Auto-filled: the OFF record and the values first shown, to detect donor edits per field
-  off: OffRecord | null;
-  initialValues: NutrientInputs;
-  // Manual serving block
-  measure: string;
-  amount: string;
-  unit: ServingUnit | null;
-  // Values as typed, in form units: per serving, or per 100 g/mL for an auto-filled record without a serving
-  values: NutrientInputs;
 };
 
 export type DonationDraft = {
@@ -31,9 +13,8 @@ export type DonationDraft = {
   itemName: string;
   foodTypeId: string | null;
   expiresOn: string | null; // YYYY-MM-DD
-  allergenCodes: string[];
+  barcode?: string; // digits as typed or scanned; optional so drafts saved before v3 still load
   photos: DraftPhoto[];
-  nutrition: NutritionDraft;
   // Set when a queued upload was rejected and the draft reopened (spec §8.3)
   serverError: { field: 'foodType' | null; message: string } | null;
   updatedAt: number;
@@ -50,17 +31,3 @@ export type QueueItem = {
   message: string | null; // last failure shown to the donor
   queuedAt: number;
 };
-
-export function emptyNutrition(): NutritionDraft {
-  return {
-    mode: 'empty',
-    barcode: null,
-    notice: null,
-    off: null,
-    initialValues: {},
-    measure: '',
-    amount: '',
-    unit: null,
-    values: {},
-  };
-}

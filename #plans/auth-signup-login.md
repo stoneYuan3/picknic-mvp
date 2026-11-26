@@ -1,4 +1,4 @@
-# Guide: PicNic sign-up and login (Supabase Auth + Expo Router)
+# Guide: PickNic sign-up and login (Supabase Auth + Expo Router)
 
 ## Context
 Auth is the first feature. Every later table (`food_type.created_by`, `donations.donor_id`) points to `profiles`, and every RLS rule checks `auth.uid()`.
@@ -111,7 +111,7 @@ Apply it with `npx supabase db push`.
    - Turn **Confirm email** on
    - Set Email OTP length to 6 and OTP expiry to 3600 s
    - Set the minimum password length to 8
-3. **Authentication → Email Templates → Confirm signup:** replace the link with the code, e.g. `<p>Your PicNic code is <strong>{{ .Token }}</strong></p>`.
+3. **Authentication → Email Templates → Confirm signup:** replace the link with the code, e.g. `<p>Your PickNic code is <strong>{{ .Token }}</strong></p>`.
 4. **Custom SMTP (required before real users):** the default provider only emails your Supabase team members, at about 2 per hour. Pick a free provider:
    - **Brevo** (300 emails/day; a single verified sender address works without owning a domain)
    - **Resend** (needs a domain you own)

@@ -1,4 +1,4 @@
-// "Today" for PicNic is always campus time (America/Vancouver), as YYYY-MM-DD
+// "Today" for PickNic is always campus time (America/Vancouver), as YYYY-MM-DD
 const campusDateFormat = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'America/Vancouver',
   year: 'numeric',
