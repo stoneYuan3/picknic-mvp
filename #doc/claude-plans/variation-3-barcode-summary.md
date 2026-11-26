@@ -114,7 +114,7 @@ Steps I'll run:
     - `allergens_tags` and `traces_tags` map through a TS copy of `ALLERGEN_MAP`, giving "Contains" and "May contain"
   - **Result:** `{ status: 'found' | 'not_found' | 'rate_limited' | 'offline', … }`.
 - **`src/hooks/use-off-summary.ts`:** fetches when the detail page opens, with a small device cache (`getKV/setKV('off:<code>')`, 7 days) to avoid repeat calls.
-- **Section UI** (`src/components/donation/picnic-summary.tsx`):
+- **Section UI** (`src/components/donation/picknic-summary.tsx`):
   - product name and brand
   - nutrition table per serving (or per 100 g/mL) via `fromPer100` / `formatNumber`; missing values show "–"
   - Contains and May-contain allergen chips, or "No allergen info on Open Food Facts – check the package"

@@ -35,6 +35,7 @@ async function listByPrefix<T>(prefix: string): Promise<T[]> {
 // v3 looks products up online: delete the offline OFF database earlier variations downloaded (~14 MB)
 export async function clearOffProducts(): Promise<void> {
   if ((await getKV('offVersion')) === undefined) return;
+  // Exact file name earlier variations created (old 'picnic' spelling); don't rename
   await SQLite.deleteDatabaseAsync('picnic-off.db').catch(() => undefined);
   await Storage.removeItemAsync('offVersion');
 }
