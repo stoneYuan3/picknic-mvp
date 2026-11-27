@@ -45,8 +45,17 @@ function isAuthError(error: ErrorLike): boolean {
 
 // ---------- queue operations ----------
 export async function enqueueDraft(draft: DonationDraft): Promise<void> {
-  await putQueueItem({ id: draft.id, draft: { ...draft, serverError: null }, status: 'pending', message: null, queuedAt: Date.now() });
-  await deleteDraft(draft.id);
+  await enqueueDrafts([draft]);
+}
+
+// Queue every item of a sitting first, then start one upload pass. Starting a pass per item could leave later
+// items waiting for the next app open, because a running pass doesn't see items queued after it began.
+export async function enqueueDrafts(drafts: DonationDraft[]): Promise<void> {
+  const now = Date.now();
+  for (const [i, draft] of drafts.entries()) {
+    await putQueueItem({ id: draft.id, draft: { ...draft, serverError: null }, status: 'pending', message: null, queuedAt: now + i });
+    await deleteDraft(draft.id);
+  }
   notify();
   void processQueue();
 }

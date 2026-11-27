@@ -1,0 +1,188 @@
+import { Feather } from '@react-native-vector-icons/feather';
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+
+import { GUIDED_CAMERA_SUPPORTED, GuidedCamera, requestMotionPermission } from '@/components/donate/guided-camera';
+import { ThemedText } from '@/components/themed-text';
+import { Button } from '@/components/ui/button';
+import { Spacing } from '@/constants/theme';
+import { useStoredPhoto } from '@/hooks/use-stored-photo';
+import { useTheme } from '@/hooks/use-theme';
+import type { PhotoStepKind } from '@/lib/donations/steps';
+import { capturePhoto, PhotoPermissionError } from '@/lib/photos';
+
+const HINTS: Record<PhotoStepKind, string> = {
+  food: 'Show the whole front of the package so students can see what it is.',
+  nutrition_label: 'Fit the whole Nutrition Facts table in the frame. The camera checks that it’s sharp and well lit.',
+  ingredients: 'Fit the whole ingredient list in the frame. The camera checks that it’s sharp and well lit.',
+};
+
+type PhotoStepProps = {
+  kind: PhotoStepKind;
+  photoRef: string | null;
+  onCapture: (ref: string) => void; // the parent swaps it in and deletes any photo it replaces
+  error?: string;
+};
+
+// Steps 2–4: one photo in a framed area, camera only. Label photos (nutrition, ingredients) go through the
+// quality-checked guided camera on the web; the item photo and native builds use the system camera.
+export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) {
+  const theme = useTheme();
+  const uri = useStoredPhoto(photoRef);
+  const [busy, setBusy] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  const [guidedOpen, setGuidedOpen] = useState(false);
+
+  const guided = kind !== 'food' && GUIDED_CAMERA_SUPPORTED;
+
+  async function systemCamera() {
+    setCaptureError(null);
+    setBusy(true);
+    try {
+      const ref = await capturePhoto('camera');
+      if (ref) onCapture(ref);
+    } catch (e) {
+      setCaptureError(e instanceof PhotoPermissionError ? e.message : 'Couldn’t save that photo. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function takePhoto() {
+    if (!guided) {
+      void systemCamera();
+      return;
+    }
+    requestMotionPermission(); // must run inside the tap on iOS
+    setCaptureError(null);
+    setGuidedOpen(true);
+  }
+
+  const frameColor = error && !photoRef ? theme.danger : theme.primary;
+
+  return (
+    <View style={styles.container}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={photoRef ? 'Retake photo' : 'Take photo'}
+        disabled={busy}
+        onPress={takePhoto}
+        style={[styles.frame, { borderColor: frameColor, backgroundColor: theme.surface }]}>
+        {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" transition={150} /> : null}
+
+        <Corner style={styles.topLeft} color={frameColor} />
+        <Corner style={styles.topRight} color={frameColor} />
+        <Corner style={styles.bottomLeft} color={frameColor} />
+        <Corner style={styles.bottomRight} color={frameColor} />
+
+        {photoRef ? (
+          <View style={styles.retake}>
+            <Feather name="camera" size={16} color="#FFFFFF" />
+            <ThemedText type="smallBold" style={styles.retakeText}>
+              Retake
+            </ThemedText>
+          </View>
+        ) : (
+          <View style={styles.empty}>
+            {busy ? (
+              <ActivityIndicator color={theme.primary} />
+            ) : (
+              <Feather name="camera" size={56} color={theme.primary} />
+            )}
+            <ThemedText style={styles.hint}>{HINTS[kind]}</ThemedText>
+          </View>
+        )}
+      </Pressable>
+
+      {!photoRef ? <Button title="Take Photo" loading={busy} onPress={takePhoto} /> : null}
+
+      {captureError || error ? (
+        <ThemedText type="small" themeColor="danger">
+          {captureError ?? error}
+        </ThemedText>
+      ) : null}
+
+      {guided && guidedOpen ? (
+        <GuidedCamera
+          visible
+          kind={kind}
+          onCaptured={(ref) => {
+            onCapture(ref);
+            setGuidedOpen(false);
+          }}
+          onCancel={() => setGuidedOpen(false)}
+          onFallback={() => {
+            setGuidedOpen(false);
+            void systemCamera();
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function Corner({ style, color }: { style: object; color: string }) {
+  return <View pointerEvents="none" style={[styles.corner, style, { borderColor: color }]} />;
+}
+
+const CORNER = 36;
+const INSET = 14;
+
+const styles = StyleSheet.create({
+  container: {
+    gap: Spacing.three,
+  },
+  frame: {
+    width: '100%',
+    aspectRatio: 3 / 4,
+    maxHeight: 460,
+    alignSelf: 'center',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderRadius: 14,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photo: {
+    position: 'absolute',
+    top: INSET,
+    left: INSET,
+    right: INSET,
+    bottom: INSET,
+    borderRadius: 6,
+  },
+  corner: {
+    position: 'absolute',
+    width: CORNER,
+    height: CORNER,
+  },
+  topLeft: { top: INSET, left: INSET, borderTopWidth: 3, borderLeftWidth: 3 },
+  topRight: { top: INSET, right: INSET, borderTopWidth: 3, borderRightWidth: 3 },
+  bottomLeft: { bottom: INSET, left: INSET, borderBottomWidth: 3, borderLeftWidth: 3 },
+  bottomRight: { bottom: INSET, right: INSET, borderBottomWidth: 3, borderRightWidth: 3 },
+  empty: {
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.five,
+  },
+  hint: {
+    textAlign: 'center',
+  },
+  retake: {
+    position: 'absolute',
+    top: INSET + Spacing.two,
+    right: INSET + Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + Spacing.half,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+  },
+  retakeText: {
+    color: '#FFFFFF',
+  },
+});
