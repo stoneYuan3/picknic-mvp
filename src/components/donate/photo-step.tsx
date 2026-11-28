@@ -10,6 +10,9 @@ import { Spacing } from '@/constants/theme';
 import { useStoredPhoto } from '@/hooks/use-stored-photo';
 import { useTheme } from '@/hooks/use-theme';
 import type { PhotoStepKind } from '@/lib/donations/steps';
+import { judgeLabel, MISMATCH_HINTS, NOT_LABEL_HINTS, type LabelVerdict } from '@/lib/label-check';
+import { classifyStoredPhoto } from '@/lib/label-classifier';
+import { deletePhoto, getPhotoUri } from '@/lib/local-db';
 import { capturePhoto, PhotoPermissionError } from '@/lib/photos';
 
 const HINTS: Record<PhotoStepKind, string> = {
@@ -33,15 +36,28 @@ export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) 
   const [busy, setBusy] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [guidedOpen, setGuidedOpen] = useState(false);
+  const [labelHint, setLabelHint] = useState<string | null>(null); // soft mismatch hint for the phone-camera photo
 
   const guided = kind !== 'food' && GUIDED_CAMERA_SUPPORTED;
 
+  // The phone camera can't be guided, so label photos are checked after the shot; "not a label" is discarded
   async function systemCamera() {
     setCaptureError(null);
+    setLabelHint(null);
     setBusy(true);
     try {
       const ref = await capturePhoto('camera');
-      if (ref) onCapture(ref);
+      if (!ref) return;
+      if (kind !== 'food') {
+        const verdict = await labelVerdict(ref, kind);
+        if (verdict === 'not_label') {
+          void deletePhoto(ref);
+          setCaptureError(`${NOT_LABEL_HINTS[kind]}. Please retake it.`);
+          return;
+        }
+        if (verdict === 'mismatch') setLabelHint(MISMATCH_HINTS[kind]);
+      }
+      onCapture(ref);
     } catch (e) {
       setCaptureError(e instanceof PhotoPermissionError ? e.message : 'Couldn’t save that photo. Please try again.');
     } finally {
@@ -56,6 +72,7 @@ export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) 
     }
     requestMotionPermission(); // must run inside the tap on iOS
     setCaptureError(null);
+    setLabelHint(null);
     setGuidedOpen(true);
   }
 
@@ -101,6 +118,10 @@ export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) 
         <ThemedText type="small" themeColor="danger">
           {captureError ?? error}
         </ThemedText>
+      ) : labelHint ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {labelHint}
+        </ThemedText>
       ) : null}
 
       {guided && guidedOpen ? (
@@ -120,6 +141,13 @@ export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) 
       ) : null}
     </View>
   );
+}
+
+// null: not checked (native, or the model couldn't run), so the photo is kept
+async function labelVerdict(ref: string, kind: Exclude<PhotoStepKind, 'food'>): Promise<LabelVerdict | null> {
+  const uri = await getPhotoUri(ref);
+  const scores = uri ? await classifyStoredPhoto(uri) : null;
+  return scores ? judgeLabel(scores, kind) : null;
 }
 
 function Corner({ style, color }: { style: object; color: string }) {

@@ -5,6 +5,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { Spacing } from '@/constants/theme';
+import {
+  averageScores,
+  judgeLabel,
+  MISMATCH_HINTS,
+  NOT_LABEL_HINTS,
+  SMOOTHING_WINDOW,
+  type LabelScores,
+  type LabelVerdict,
+} from '@/lib/label-check';
+import { classifyRegion, labelModelState } from '@/lib/label-classifier';
 import { analyzeFrame, assessFrame, ISSUE_HINTS, type FrameIssue, type FrameStats } from '@/lib/photo-quality';
 import { storePhoto } from '@/lib/photos';
 
@@ -23,6 +33,8 @@ export const GUIDED_CAMERA_SUPPORTED = true;
 const ANALYSIS_WIDTH = 320;
 const TICK_MS = 125; // ~8 checks a second
 const MOVING_DEGREES = 3; // orientation change between ticks that counts as moving
+const LABEL_TICK_MS = 400; // label model runs at most this often (it's far heavier than the quality checks)
+const LABEL_WAIT_MS = 3000; // a good frame waits this long for a first label verdict, then the check is skipped
 const GOOD = '#8FD1A5'; // frame and shutter colour while every check passes
 
 const GUIDES: Record<GuideKind, { label: string; aspect: number }> = {
@@ -30,7 +42,8 @@ const GUIDES: Record<GuideKind, { label: string; aspect: number }> = {
   ingredients: { label: 'Fit the ingredient list here', aspect: 4 / 3 },
 };
 
-type Issue = FrameIssue | 'moving';
+// 'checking': waiting for the first label verdict; 'not_label': the label model says this isn't the label
+type Issue = FrameIssue | 'moving' | 'checking' | 'not_label';
 type Status = 'starting' | 'live' | 'saving' | 'denied' | 'unavailable';
 
 // Latest device orientation, shared by the listener and the analysis loop
@@ -59,14 +72,19 @@ function tiltHint(beta: number | null, gamma: number | null): string | null {
   return null;
 }
 
-// Full-screen camera that coaches the donor (light, glare, focus, steadiness). The shutter only unlocks while
-// every check passes; there's no override, so a package that never passes goes through "From gallery" instead.
+// Full-screen camera that coaches the donor (light, glare, focus, steadiness) and checks that the frame shows the
+// right label (on-device model, see label-check.ts). The shutter only unlocks while every check passes; there's
+// no override. If the label model can't run, only the quality checks apply.
 export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }: GuidedCameraProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const capturingRef = useRef(false);
   const passingRef = useRef(false); // latest check result, read by capture() without waiting for a render
+  const labelScoresRef = useRef<LabelScores[]>([]); // recent predictions, averaged
+  const labelVerdictRef = useRef<LabelVerdict | null>(null); // null until the first prediction
+  const labelSkippedRef = useRef(false); // model failed or too slow: fail open for this session
+  const labelWaitStartRef = useRef<number | null>(null);
 
   // PhotoField mounts this fresh for every shot, so state starts clean each time
   const [status, setStatus] = useState<Status>(() => (cameraAvailable() ? 'starting' : 'unavailable'));
@@ -75,6 +93,7 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
   const [tip, setTip] = useState<string | null>(null);
   const [torch, setTorch] = useState<{ supported: boolean; on: boolean }>({ supported: false, on: false });
   const [stats, setStats] = useState<FrameStats | null>(null);
+  const [label, setLabel] = useState<{ verdict: LabelVerdict; scores: LabelScores } | null>(null);
   const [saveError, setSaveError] = useState(false);
 
   const guide = GUIDES[kind];
@@ -149,7 +168,7 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
       lastBeta = beta;
       lastGamma = gamma;
 
-      const next: Issue | null = assessFrame(frameStats) ?? (moving ? 'moving' : null);
+      const next: Issue | null = assessFrame(frameStats) ?? (moving ? 'moving' : null) ?? labelIssue();
       passingRef.current = next === null;
       setIssue(next);
       setHasChecked(true);
@@ -157,8 +176,55 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
       if (__DEV__) setStats(frameStats);
     }, TICK_MS);
 
+    // Asked only once the quality checks pass, so the wait for a first verdict is timed from a good frame
+    function labelIssue(): Issue | null {
+      if (labelSkippedRef.current || labelModelState() === 'failed') return null;
+      const verdict = labelVerdictRef.current;
+      if (verdict === null) {
+        labelWaitStartRef.current ??= Date.now();
+        if (Date.now() - labelWaitStartRef.current < LABEL_WAIT_MS) return 'checking';
+        labelSkippedRef.current = true;
+        return null;
+      }
+      return verdict === 'not_label' ? 'not_label' : null;
+    }
+
     return () => clearInterval(timer);
   }, [visible, status]);
+
+  // Label loop: classify the guide frame, waiting for each prediction to finish before the next
+  useEffect(() => {
+    if (!visible || status !== 'live') return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function run() {
+      const started = Date.now();
+      const video = videoRef.current;
+      const frame = frameRef.current;
+      const region = video && frame && video.videoWidth && !capturingRef.current ? frameInVideo(video, frame) : null;
+      if (video && region) {
+        const scores = await classifyRegion(video, region);
+        if (stopped) return;
+        if (scores) {
+          labelScoresRef.current = [...labelScoresRef.current, scores].slice(-SMOOTHING_WINDOW);
+          const average = averageScores(labelScoresRef.current);
+          const verdict = judgeLabel(average, kind);
+          labelVerdictRef.current = verdict;
+          setLabel({ verdict, scores: average });
+        } else if (labelModelState() === 'failed') {
+          return; // no model: the quality checks alone decide
+        }
+      }
+      timer = setTimeout(run, Math.max(0, LABEL_TICK_MS - (Date.now() - started)));
+    }
+
+    void run();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [visible, status, kind]);
 
   async function capture() {
     const video = videoRef.current;
@@ -210,8 +276,10 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
         : !hasChecked
           ? 'Line up the label inside the frame'
           : issue
-            ? ISSUE_HINTS[issue]
+            ? issueHint(issue, kind)
             : 'Looks good. Tap the button to take the photo';
+  // A swapped label (both are often on one panel) is only a hint and never locks the shutter
+  const tipText = label?.verdict === 'mismatch' ? MISMATCH_HINTS[kind] : tip;
   const canShoot = status === 'live' && hasChecked && issue === null;
 
   return (
@@ -232,9 +300,9 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
                 {ready ? message : status === 'starting' ? 'Starting camera…' : ' '}
               </ThemedText>
             </View>
-            {ready && tip ? (
-              <ThemedText type="small" style={styles.lightText}>
-                {tip}
+            {ready && tipText ? (
+              <ThemedText type="small" style={[styles.lightText, styles.center]}>
+                {tipText}
               </ThemedText>
             ) : null}
           </View>
@@ -270,6 +338,11 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
               {__DEV__ && stats ? (
                 <ThemedText type="small" style={styles.lightText}>
                   {`light ${stats.brightness.toFixed(0)} · glare ${(stats.glareRatio * 100).toFixed(1)}% · sharp ${stats.sharpness.toFixed(0)}`}
+                  {label
+                    ? `
+nf ${label.scores.nutrition_facts.toFixed(2)} · ing ${label.scores.ingredients.toFixed(2)} · other ${label.scores.Other.toFixed(2)}`
+                    : `
+label model: ${labelModelState()}`}
                 </ThemedText>
               ) : null}
             </View>
@@ -302,6 +375,12 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
       </View>
     </Modal>
   );
+}
+
+function issueHint(issue: Issue, kind: GuideKind): string {
+  if (issue === 'not_label') return NOT_LABEL_HINTS[kind];
+  if (issue === 'checking') return 'Checking the label…';
+  return ISSUE_HINTS[issue];
 }
 
 // getUserMedia is missing on insecure origins (plain http on a LAN) and very old browsers
