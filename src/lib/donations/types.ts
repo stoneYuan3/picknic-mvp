@@ -1,5 +1,5 @@
-// v3 donation flow: photos, expiry date and an optional barcode. Nutrition and allergens are not collected;
-// the detail page shows them live from Open Food Facts ("PickNic Summary").
+// v3 step-by-step donation flow: food type, one photo each of the item, Nutrition Facts and ingredients, then a
+// title and best-before date. Several items can be donated in one sitting; each is its own draft.
 // 'expiry' only appears in drafts saved by an earlier variation; they still upload (the server allows at most 1)
 export type PhotoKind = 'food' | 'nutrition_label' | 'ingredients' | 'expiry';
 
@@ -13,8 +13,10 @@ export type DonationDraft = {
   itemName: string;
   foodTypeId: string | null;
   expiresOn: string | null; // YYYY-MM-DD
-  barcode?: string; // digits as typed or scanned; optional so drafts saved before v3 still load
+  // Legacy: the step flow no longer asks for a barcode. Drafts saved earlier still upload theirs
+  barcode?: string;
   photos: DraftPhoto[];
+  createdAt?: number; // orders the items of a sitting; optional so older drafts still load
   // Set when a queued upload was rejected and the draft reopened (spec §8.3)
   serverError: { field: 'foodType' | null; message: string } | null;
   updatedAt: number;
