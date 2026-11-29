@@ -14,7 +14,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useDonation } from '@/hooks/use-donation';
 import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
-import type { DonationDetail } from '@/lib/donations/feed';
+import { isUnlisted, type DonationDetail } from '@/lib/donations/feed';
 import type { PhotoKind } from '@/lib/donations/types';
 
 // YYYY-MM-DD read as a calendar date (noon avoids a timezone shift to the previous day)
@@ -59,6 +59,7 @@ export default function DonationScreen() {
 function Details({ donation, photoUrls, partial }: { donation: DonationDetail; photoUrls: Record<string, string>; partial: boolean }) {
   const { allergens } = useFoodCatalog();
   const pathsOf = (kind: PhotoKind) => donation.photos.filter((p) => p.kind === kind).map((p) => p.path);
+  const food = pathsOf('food'); // empty once the nightly cleanup has removed an unlisted item's photos
   const label = pathsOf('nutrition_label');
   const ingredients = pathsOf('ingredients');
   const expiry = pathsOf('expiry'); // only donations from earlier variations have one
@@ -71,6 +72,9 @@ function Details({ donation, photoUrls, partial }: { donation: DonationDetail; p
           Donated by {donation.nickname ?? 'Someone'} · {donated}
         </ThemedText>
         {partial ? <Notice text="Offline: showing the saved summary. Open it online once to see everything." /> : null}
+        {!partial && isUnlisted(donation) ? (
+          <Notice text="This item is no longer listed in the fridge. Its photos are removed after it expires or after 2 months." />
+        ) : null}
 
         <FormField label="Title">
           <ThemedText>{donation.item_name}</ThemedText>
@@ -82,9 +86,11 @@ function Details({ donation, photoUrls, partial }: { donation: DonationDetail; p
           </FormField>
         ) : null}
 
-        <FormField label="Food photos">
-          <PhotoStrip paths={pathsOf('food')} urls={photoUrls} />
-        </FormField>
+        {food.length > 0 ? (
+          <FormField label="Food photos">
+            <PhotoStrip paths={food} urls={photoUrls} />
+          </FormField>
+        ) : null}
 
         {label.length > 0 ? (
           <FormField label="Nutrition facts photo">
