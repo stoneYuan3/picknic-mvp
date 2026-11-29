@@ -14,15 +14,17 @@ export function TextField({ label, error, style, ...inputProps }: TextFieldProps
 
   return (
     <View style={styles.container}>
-      <ThemedText type="smallBold">{label}</ThemedText>
+      <ThemedText style={styles.label} themeColor="textSecondary">
+        {label}
+      </ThemedText>
       <TextInput
         placeholderTextColor={theme.textSecondary}
         style={[
           styles.input,
           {
             color: theme.text,
-            backgroundColor: theme.backgroundElement,
-            borderColor: error ? theme.danger : theme.backgroundSelected,
+            backgroundColor: theme.inputFill,
+            borderColor: error ? theme.danger : theme.inputFill,
           },
           style,
         ]}
@@ -37,14 +39,21 @@ export function TextField({ label, error, style, ...inputProps }: TextFieldProps
   );
 }
 
+// Label above a pill-shaped light-teal field (onboard/2-sign-up-form.png)
 const styles = StyleSheet.create({
   container: {
-    gap: Spacing.one,
+    gap: Spacing.two,
+  },
+  label: {
+    fontFamily: BrandFonts.medium,
+    fontSize: 16,
+    lineHeight: 22,
   },
   input: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    borderWidth: 1.5,
+    borderRadius: 999,
+    minHeight: 52,
+    paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two + Spacing.one,
     fontFamily: BrandFonts.regular,
     fontSize: 16,

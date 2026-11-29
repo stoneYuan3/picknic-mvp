@@ -78,7 +78,7 @@ export function PickNicSummary({ barcode, allergens }: { barcode: string; allerg
 
           <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(result.product.url)} hitSlop={6}>
             <ThemedText type="small" themeColor="textSecondary">
-              Data from Open Food Facts (ODbL) · <ThemedText type="small" themeColor="primary">View product</ThemedText>
+              Data from Open Food Facts (ODbL) · <ThemedText type="small" themeColor="primaryText">View product</ThemedText>
             </ThemedText>
           </Pressable>
         </View>

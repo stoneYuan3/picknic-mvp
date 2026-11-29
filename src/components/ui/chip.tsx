@@ -1,4 +1,3 @@
-import { Feather } from '@react-native-vector-icons/feather';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -11,7 +10,7 @@ type ChipProps = {
   onPress: () => void;
 };
 
-// Selectable chip from the prototype: outlined, brand-filled with a check when selected
+// Selectable chip (vote-page.png): teal outline, filled teal when selected
 export function Chip({ label, selected, onPress }: ChipProps) {
   const theme = useTheme();
   const color = selected ? theme.onPrimary : theme.text;
@@ -25,10 +24,9 @@ export function Chip({ label, selected, onPress }: ChipProps) {
         styles.chip,
         selected
           ? { backgroundColor: theme.primary, borderColor: theme.primary }
-          : { borderColor: theme.line },
+          : { borderColor: theme.primary },
         pressed && styles.pressed,
       ]}>
-      {selected ? <Feather name="check" size={16} color={color} /> : null}
       <ThemedText style={[styles.label, { color }, selected && styles.labelSelected]}>{label}</ThemedText>
     </Pressable>
   );
@@ -41,8 +39,8 @@ const styles = StyleSheet.create({
     gap: 6,
     minHeight: 44,
     paddingHorizontal: Spacing.three,
-    borderRadius: 10,
-    borderWidth: 1.5,
+    borderRadius: 12,
+    borderWidth: 2,
   },
   label: {
     fontFamily: BrandFonts.medium,

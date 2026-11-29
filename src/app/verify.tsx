@@ -67,7 +67,11 @@ export default function VerifyScreen() {
   }
 
   return (
-    <AuthScreen subtitle={`We sent a ${CODE_LENGTH}-digit code to ${email}`} error={error}>
+    <AuthScreen
+      title="Check your email"
+      bubble="Almost there! Enter the code we emailed you."
+      subtitle={`We sent a ${CODE_LENGTH}-digit code to ${email}`}
+      error={error}>
       <TextField
         label="Confirmation code"
         value={code}
@@ -97,7 +101,7 @@ export default function VerifyScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         Can&apos;t find it? Check your spam folder.{' '}
         <Link href="/sign-up">
-          <ThemedText type="smallBold" themeColor="primary">
+          <ThemedText type="smallBold" themeColor="primaryText">
             Wrong email? Start over
           </ThemedText>
         </Link>

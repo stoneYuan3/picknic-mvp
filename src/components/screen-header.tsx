@@ -1,26 +1,26 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Wordmark } from '@/components/brand/wordmark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 
 type ScreenHeaderProps = {
-  title: string;
+  title?: string;
   subtitle?: string;
+  right?: ReactNode; // e.g. the notification bell on Home
 };
 
-// PickNic wordmark followed by the screen title, as in the prototype header
-export function ScreenHeader({ title, subtitle }: ScreenHeaderProps) {
+// PickNic wordmark (with an optional action on the right), then the screen title
+export function ScreenHeader({ title, subtitle, right }: ScreenHeaderProps) {
   return (
     <View style={styles.container}>
-      <ThemedText type="subtitle" themeColor="primary" style={styles.logo}>
-        PickNic
-      </ThemedText>
-      <ThemedText type="title">{title}</ThemedText>
-      {subtitle ? (
-        <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-          {subtitle}
-        </ThemedText>
-      ) : null}
+      <View style={styles.brandRow}>
+        <Wordmark width={180} />
+        {right}
+      </View>
+      {title ? <ThemedText type="title">{title}</ThemedText> : null}
+      {subtitle ? <ThemedText style={styles.subtitle}>{subtitle}</ThemedText> : null}
     </View>
   );
 }
@@ -31,11 +31,14 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
     gap: Spacing.one,
   },
-  logo: {
-    marginBottom: Spacing.two,
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: Spacing.three,
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 23,
   },
 });

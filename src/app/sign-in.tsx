@@ -42,7 +42,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <AuthScreen subtitle="Sign in with your university email" error={error}>
+    <AuthScreen title="Log In" bubble="Welcome back! Let’s see what’s in the fridge." error={error}>
       <TextField
         label="Email"
         value={email}
@@ -63,12 +63,12 @@ export default function SignInScreen() {
         textContentType="password"
         onSubmitEditing={handleSignIn}
       />
-      <Button title="Sign in" loading={loading} onPress={handleSignIn} />
+      <Button title="Log in" loading={loading} onPress={handleSignIn} />
 
       <ThemedText type="small" themeColor="textSecondary">
         New here?{' '}
         <Link href="/sign-up">
-          <ThemedText type="smallBold" themeColor="primary">
+          <ThemedText type="smallBold" themeColor="primaryText">
             Create an account
           </ThemedText>
         </Link>

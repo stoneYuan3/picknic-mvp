@@ -1,34 +1,34 @@
 import type { PropsWithChildren } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Mascot } from '@/components/brand/mascot';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { BrandFonts, Spacing } from '@/constants/theme';
 
 type AuthScreenProps = PropsWithChildren<{
-  subtitle: string;
+  title: string;
+  bubble: string; // what the mascot says above the form
+  subtitle?: string;
   error?: string | null;
 }>;
 
-// Shared layout for the (auth) screens: brand title, subtitle, form-level error and the form itself
-export function AuthScreen({ subtitle, error, children }: AuthScreenProps) {
+// Shared layout for sign-up, log-in and verify (onboard/2-sign-up-form.png): mascot with a speech bubble on top,
+// then a bold title, a form-level error and the form itself
+export function AuthScreen({ title, bubble, subtitle, error, children }: AuthScreenProps) {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.container}>
-        <KeyboardAvoidingView
-          style={styles.container}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled">
-            <ThemedView style={styles.column}>
-              <ThemedView style={styles.header}>
-                <ThemedText type="subtitle" themeColor="primary">
-                  PickNic
-                </ThemedText>
-                <ThemedText themeColor="textSecondary">{subtitle}</ThemedText>
-              </ThemedView>
+        <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+            <View style={styles.column}>
+              <Mascot bubble={bubble} width={200} />
+
+              <View style={styles.header}>
+                <ThemedText style={styles.title}>{title}</ThemedText>
+                {subtitle ? <ThemedText themeColor="textSecondary">{subtitle}</ThemedText> : null}
+              </View>
 
               {error ? (
                 <ThemedView type="backgroundElement" style={styles.errorBanner}>
@@ -39,7 +39,7 @@ export function AuthScreen({ subtitle, error, children }: AuthScreenProps) {
               ) : null}
 
               {children}
-            </ThemedView>
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -64,7 +64,11 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: Spacing.one,
-    marginBottom: Spacing.two,
+  },
+  title: {
+    fontFamily: BrandFonts.bold,
+    fontSize: 32,
+    lineHeight: 42,
   },
   errorBanner: {
     padding: Spacing.three,
