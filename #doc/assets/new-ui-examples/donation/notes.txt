@@ -13,3 +13,7 @@ border: 8px solid;
 border-image-source: linear-gradient(90deg, #61B9B0 0%, #FAC750 209.04%);
 
 also instead of having a button for take photo, let the entire photo frame be the button
+
+donation-page.png's nav is active on vote and it is a designer error
+
+the request new item thing - leave it out for now

@@ -1,3 +1,4 @@
+in voting screen types are sorted by name
 
 to vote for an item user need to go into the detail page of each food type
 
@@ -9,6 +10,6 @@ Default donation standard will be Unopened, Sealed and Before Best Before Date f
 
 After voting they will be sent back to the vote page with the modal
 
-See My Pick button closes the modal, showing user's voted item reordered as the first item in the list in the voting page.
+See My Pick button closes the modal, showing user's voted item today reordered as the first item in the list in the voting page. After today the UI shift back to pre-voting stage
 
 Vote number is not displayed on Vote page to avoid influencing student decision
