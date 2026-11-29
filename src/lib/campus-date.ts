@@ -14,3 +14,19 @@ export function campusToday(): string {
 export function isBeforeCampusToday(date: string): boolean {
   return date < campusToday();
 }
+
+const campusClockFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'America/Vancouver',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+// Time left until the next campus midnight, when a new vote opens. Worked out from Vancouver's wall clock, so on
+// the two daylight-saving change days it can be off by an hour.
+export function msUntilCampusMidnight(now: Date = new Date()): number {
+  const parts = Object.fromEntries(campusClockFormat.formatToParts(now).map((p) => [p.type, p.value]));
+  const elapsed = (Number(parts.hour) * 3600 + Number(parts.minute) * 60 + Number(parts.second)) * 1000;
+  return Math.max(0, 24 * 3600 * 1000 - elapsed - now.getMilliseconds());
+}

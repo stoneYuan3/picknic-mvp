@@ -11,7 +11,9 @@ import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { BrandFonts, Spacing } from '@/constants/theme';
+import { formatCountdown, useCountdownToCampusMidnight } from '@/hooks/use-countdown';
 import { useFridgeFeed } from '@/hooks/use-fridge-feed';
+import { useTodayVote } from '@/hooks/use-today-vote';
 import type { FeedItem } from '@/lib/donations/feed';
 
 const BELL = require('@/assets/images/ui/notification-bell.svg');
@@ -40,6 +42,8 @@ function bestBefore(date: string): string {
 // Everything comes from the cached Fridge feed, so it shows offline too.
 export default function HomeScreen() {
   const { items, photoUrls, error, offline, reload } = useFridgeFeed();
+  const { vote, refresh: refreshVote } = useTodayVote();
+  const countdown = useCountdownToCampusMidnight(!!vote, refreshVote);
 
   const recent = items.slice(0, RECENT_COUNT);
   // Older saved copies of the feed have no expires_on: they go last
@@ -123,8 +127,7 @@ export default function HomeScreen() {
           ))}
         </View>
       </ScrollView>
-      {/* Step 2 of the UI overhaul swaps the bubble for the voting countdown */}
-      <FloatingMascot bubble="Voting opens soon!" />
+      <FloatingMascot bubble={vote ? `Next vote in ${formatCountdown(countdown)}` : 'You have a vote today!'} />
       <NotificationPrompt />
     </TabScreen>
   );

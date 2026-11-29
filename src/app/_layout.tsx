@@ -59,6 +59,7 @@ function RootNavigator() {
         <Stack.Protected guard={!!session} redirectTo="/welcome">
           <Stack.Screen name="(app)" />
           <Stack.Screen name="feed" />
+          <Stack.Screen name="food-type/[id]" />
           <Stack.Screen name="donation/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="donation/[id]" />
         </Stack.Protected>

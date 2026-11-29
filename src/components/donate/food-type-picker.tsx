@@ -1,13 +1,12 @@
-import { Feather } from '@react-native-vector-icons/feather';
 import { useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FlatList, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { CatalogState } from '@/components/food/catalog-state';
 import { FoodTypeTile } from '@/components/food/food-type-tile';
 import { ThemedText } from '@/components/themed-text';
-import { BrandFonts, Spacing } from '@/constants/theme';
+import { SearchField } from '@/components/ui/search-field';
+import { Spacing } from '@/constants/theme';
 import type { FoodType } from '@/hooks/use-food-catalog';
-import { useTheme } from '@/hooks/use-theme';
 
 const COLUMNS = 3;
 const GAP = 10;
@@ -30,7 +29,6 @@ function toGridCells(items: FoodType[]): (FoodType | null)[] {
 
 // Step 1 of donating (and the Donate tab): a search field over a grid of food types, filtered by name
 export function FoodTypePicker({ foodTypes, selectedId, onSelect, loading, error, onRetry, contentStyle }: FoodTypePickerProps) {
-  const theme = useTheme();
   const [query, setQuery] = useState('');
 
   const needle = query.trim().toLowerCase();
@@ -39,19 +37,7 @@ export function FoodTypePicker({ foodTypes, selectedId, onSelect, loading, error
 
   return (
     <View style={styles.fill}>
-      <View style={[styles.search, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-        <Feather name="search" size={18} color={theme.textSecondary} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search food types"
-          placeholderTextColor={theme.textSecondary}
-          accessibilityLabel="Search food types"
-          autoCorrect={false}
-          returnKeyType="search"
-          style={[styles.input, { color: theme.text }]}
-        />
-      </View>
+      <SearchField value={query} onChangeText={setQuery} placeholder="Search food types" />
 
       <FlatList
         data={toGridCells(visible)}
@@ -86,21 +72,6 @@ const styles = StyleSheet.create({
   fill: {
     flex: 1,
     gap: Spacing.three,
-  },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 48,
-    paddingHorizontal: Spacing.three,
-    borderWidth: 1,
-    borderRadius: 10,
-  },
-  input: {
-    flex: 1,
-    paddingVertical: Spacing.two,
-    fontFamily: BrandFonts.regular,
-    fontSize: 16,
   },
   grid: {
     gap: GAP,

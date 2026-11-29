@@ -10,19 +10,21 @@ import { foodPhotoUrl } from '@/lib/food-photos';
 
 type FoodTypeTileProps = {
   foodType: FoodType;
-  onPress?: () => void; // voting hooks in here later
+  onPress?: () => void;
   selected?: boolean; // donate flow: the chosen food type
+  voted?: boolean; // Vote page: today's pick (yellow check badge, vote-voted.png)
+  dimmed?: boolean; // Vote page: the other types once today's vote is in
 };
 
 // Square Vote-grid tile: food photo filling the tile, name bottom-left
-export function FoodTypeTile({ foodType, onPress, selected }: FoodTypeTileProps) {
+export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed }: FoodTypeTileProps) {
   const theme = useTheme();
   const uri = foodPhotoUrl(foodType.photo_path);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={foodType.name}
+      accessibilityLabel={voted ? `${foodType.name}, your pick today` : foodType.name}
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -38,6 +40,13 @@ export function FoodTypeTile({ foodType, onPress, selected }: FoodTypeTileProps)
       {selected ? (
         <View style={[styles.check, { backgroundColor: theme.primary }]}>
           <Feather name="check" size={14} color={theme.onPrimary} />
+        </View>
+      ) : null}
+      {/* RN has no reliable greyscale filter on iOS, so the mockup's greyed-out tiles are a cream wash instead */}
+      {dimmed ? <View pointerEvents="none" style={[styles.dim, { backgroundColor: theme.background }]} /> : null}
+      {voted ? (
+        <View style={[styles.voted, { backgroundColor: theme.accent, borderColor: theme.navActive }]}>
+          <Feather name="check" size={18} color={theme.navActive} />
         </View>
       ) : null}
     </Pressable>
@@ -62,6 +71,21 @@ const styles = StyleSheet.create({
   },
   pressed: {
     transform: [{ scale: 0.97 }],
+  },
+  dim: {
+    ...StyleSheet.absoluteFill,
+    opacity: 0.55,
+  },
+  voted: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   check: {
     position: 'absolute',
