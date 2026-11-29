@@ -20,6 +20,7 @@ import { isEmptyDraft, PHOTO_STEP_KIND, photoOf, STEP_COPY, STEPS, withPhoto, ty
 import type { DonationDraft } from '@/lib/donations/types';
 import { enqueueDrafts } from '@/lib/donations/upload-queue';
 import { firstIncompleteStep, stepErrors, type FieldErrors } from '@/lib/donations/validate';
+import { preloadLabelModel } from '@/lib/label-classifier';
 import { deleteDraft, deletePhoto, listDrafts, putDraft } from '@/lib/local-db';
 
 function createDraft(foodTypeId: string | null): DonationDraft {
@@ -64,6 +65,11 @@ export default function NewDonationScreen() {
   const [showErrors, setShowErrors] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+
+  // The label check model loads while the donor is on steps 1–2, so it's warm by the Nutrition Facts step
+  useEffect(() => {
+    preloadLabelModel();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
