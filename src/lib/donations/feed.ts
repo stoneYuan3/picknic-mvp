@@ -1,5 +1,5 @@
 // Reading donations back: the Fridge feed list and one donation's details (RLS: any logged-in user can read).
-import { campusToday } from '@/lib/campus-date';
+import { campusToday, isBeforeCampusToday } from '@/lib/campus-date';
 import type { PhotoKind } from '@/lib/donations/types';
 import type { NutrientKey } from '@/lib/nutrition';
 import { supabase } from '@/lib/supabase';
@@ -45,12 +45,28 @@ export function firstFoodPhoto(photos: DonationPhoto[]): string | null {
   return photos.filter((p) => p.kind === 'food').sort((a, b) => a.sort_order - b.sort_order)[0]?.path ?? null;
 }
 
-// Expired items are unpublished from the feed (App Context); newest first
+// Items donated longer ago than this are assumed taken. Same rule as the nightly photo cleanup
+// (purgeable_donation_photos in supabase/migrations/20261129120000_donation_cleanup.sql)
+export const FEED_MAX_AGE_MONTHS = 2;
+
+function feedCutoff(): Date {
+  const cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - FEED_MAX_AGE_MONTHS);
+  return cutoff;
+}
+
+// No longer in the fridge: expired, or donated more than FEED_MAX_AGE_MONTHS ago. Its photos are deleted overnight.
+export function isUnlisted(donation: { expires_on: string; donated_at: string }): boolean {
+  return (!!donation.expires_on && isBeforeCampusToday(donation.expires_on)) || new Date(donation.donated_at) < feedCutoff();
+}
+
+// Expired (App Context) and long-gone items are unpublished from the feed; newest first
 export async function fetchFeed(): Promise<FeedItem[] | null> {
   const { data, error } = await supabase
     .from('donations')
     .select('id, item_name, donated_at, donor:profiles(nickname), donation_photos(kind, path, sort_order)')
     .gte('expires_on', campusToday())
+    .gte('donated_at', feedCutoff().toISOString())
     .order('donated_at', { ascending: false })
     .limit(FEED_LIMIT);
   if (error || !data) return null;

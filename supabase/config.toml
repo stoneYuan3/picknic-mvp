@@ -432,3 +432,8 @@ enabled = true
 # instead of a user JWT.
 [functions.notify-donation]
 verify_jwt = false
+
+# Called only by the nightly donation-cleanup cron job (pg_net), which authenticates with the x-webhook-secret
+# header instead of a user JWT.
+[functions.cleanup-donations]
+verify_jwt = false

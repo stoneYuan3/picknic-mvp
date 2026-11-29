@@ -1,0 +1,15 @@
+donation page displays the top 6 most voted type under Student Picks, the Students also voted for section displays 3 type sorted by vote number excluding the 6 most voted type. clicking view more displays a page that shows all voted type
+
+when student clicks on a food type lead them to the start of donation flow (photo of item), with the food type autofilled as the clicked food type later in the item details page.
+
+the "is the item sealed" toggle is a confirmation - if used choose no dont let them continue. also if best before date they input shows the food is already expired dont let them continue
+
+leave out item quantity for now, we will implement it after ui overhaul
+
+css code for that fancy gradient on the active dash, copied from Figma, is 
+
+border: 8px solid;
+
+border-image-source: linear-gradient(90deg, #61B9B0 0%, #FAC750 209.04%);
+
+also instead of having a button for take photo, let the entire photo frame be the button

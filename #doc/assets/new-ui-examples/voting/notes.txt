@@ -1,0 +1,14 @@
+
+to vote for an item user need to go into the detail page of each food type
+
+each food type need to display their Dietry (ENUM) (Plant Based / Contain Animal Product) and Donation Standard (short text)
+
+update database table accordingly and populate them in existing food types with your best judgement
+
+Default donation standard will be Unopened, Sealed and Before Best Before Date for ALL items. Whether it needs to be refrigerated depends.
+
+After voting they will be sent back to the vote page with the modal
+
+See My Pick button closes the modal, showing user's voted item reordered as the first item in the list in the voting page.
+
+Vote number is not displayed on Vote page to avoid influencing student decision

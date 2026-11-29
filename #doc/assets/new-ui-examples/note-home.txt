@@ -1,0 +1,7 @@
+the notification bell's feature can wait to next ideation, for ui overhaul just have it there
+
+the slider contains promotional posters for the app
+
+Recent section displays 3 most recently donated item
+
+Quick Pick section displays 6 donate items that are closest to expiry
