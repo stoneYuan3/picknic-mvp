@@ -56,7 +56,7 @@ export default function SignUpScreen() {
     }
     // Supabase hides existing accounts by returning a user with no identities
     if (data.user?.identities?.length === 0) {
-      setError('You already have an account. Sign in instead.');
+      setError('You already have an account. Log in instead.');
       return;
     }
 
@@ -64,7 +64,7 @@ export default function SignUpScreen() {
   }
 
   return (
-    <AuthScreen subtitle="Create your account" error={error}>
+    <AuthScreen title="Sign Up" bubble="Hi! Sign up with your student email to vote and donate." error={error}>
       <TextField
         label="Nickname"
         value={nickname}
@@ -102,8 +102,8 @@ export default function SignUpScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         Already have an account?{' '}
         <Link href="/sign-in">
-          <ThemedText type="smallBold" themeColor="primary">
-            Sign in
+          <ThemedText type="smallBold" themeColor="primaryText">
+            Log in
           </ThemedText>
         </Link>
       </ThemedText>

@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "picknic",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -24,17 +24,17 @@
       "favicon": "./assets/images/favicon.png",
       "name": "PickNic",
       "shortName": "PickNic",
-      "themeColor": "#1F5A3A",
-      "backgroundColor": "#F5F5F2"
+      "themeColor": "#61B9B0",
+      "backgroundColor": "#FFFBF4"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFFBF4",
+          "image": "./assets/images/ui/picknic-logo.png",
+          "imageWidth": 140
         }
       ],
       "expo-sqlite",

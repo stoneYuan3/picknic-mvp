@@ -11,7 +11,8 @@ export type ThemedTextProps = TextProps & {
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  const color = theme[themeColor ?? (type === 'linkPrimary' ? 'primaryText' : 'text')];
+  return <Text style={[{ color }, styles[type], style]} {...rest} />;
 }
 
 // Weights come from the font family (BrandFonts), not fontWeight, so custom fonts render correctly
@@ -52,7 +53,6 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.medium,
     lineHeight: 30,
     fontSize: 14,
-    color: '#1F5A3A',
   },
   code: {
     fontFamily: Fonts.mono,

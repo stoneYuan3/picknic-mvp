@@ -7,40 +7,36 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-// Tokens from #doc/prototype-ref.html (bg, surf, ink, mute, line, soft, brand)
+// PickNic palette from the UI overhaul (#doc/assets/new-ui, new-ui-examples). Light only for now: `dark` points at
+// the same colours so every useTheme() caller keeps working; give it its own palette once one is designed.
+const palette = {
+  text: '#1A1A1A',
+  textSecondary: '#5C5C5C',
+  background: '#FFFBF4', // cream
+  backgroundElement: '#F3EDE2',
+  backgroundSelected: '#E6DED0',
+  surface: '#FFFFFF',
+  line: '#E6DED0',
+  primary: '#61B9B0', // teal: buttons, nav bar, dashed frames
+  onPrimary: '#1A1A1A', // black on teal, as in the mockups
+  primaryText: '#2F7D75', // teal for text and links; #61B9B0 on cream is too faint to read (~2.3:1)
+  navActive: '#00254A', // navy: active nav icon and label
+  accent: '#F3C14E', // yellow: mascot speech bubbles
+  inputFill: '#A9DCD6',
+  danger: '#B3261E',
+};
+
 export const Colors = {
-  light: {
-    text: '#1A1A18',
-    background: '#F5F5F2',
-    backgroundElement: '#E9E9E3',
-    backgroundSelected: '#D9D9D2',
-    textSecondary: '#62625C',
-    surface: '#FFFFFF',
-    line: '#D9D9D2',
-    primary: '#1F5A3A',
-    onPrimary: '#FFFFFF',
-    danger: '#B3261E',
-  },
-  dark: {
-    text: '#ECECE6',
-    background: '#121211',
-    backgroundElement: '#262623',
-    backgroundSelected: '#32322E',
-    textSecondary: '#A3A39B',
-    surface: '#1C1C1A',
-    line: '#32322E',
-    primary: '#8FD1A5',
-    onPrimary: '#0D1F14',
-    danger: '#FF9B8A',
-  },
+  light: palette,
+  dark: palette,
 } as const;
 
-// Familjen Grotesk, loaded in src/app/_layout.tsx. Custom fonts need one family per weight.
+// Poppins, loaded in src/app/_layout.tsx. Custom fonts need one family per weight.
 export const BrandFonts = {
-  regular: 'FamiljenGrotesk_400Regular',
-  medium: 'FamiljenGrotesk_500Medium',
-  semiBold: 'FamiljenGrotesk_600SemiBold',
-  bold: 'FamiljenGrotesk_700Bold',
+  regular: 'Poppins_400Regular',
+  medium: 'Poppins_500Medium',
+  semiBold: 'Poppins_600SemiBold',
+  bold: 'Poppins_700Bold',
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
@@ -80,5 +76,8 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+// Bottom nav (components/app-tabs.tsx): bar height, and how far the active tab's bump rises above it. Scrolling
+// tab content adds NavBumpOverhang of bottom padding so its last row can scroll clear of the bump.
+export const NavBarHeight = 66;
+export const NavBumpOverhang = 43;
 export const MaxContentWidth = 480;

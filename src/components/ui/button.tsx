@@ -14,7 +14,7 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
   const theme = useTheme();
   const isPrimary = variant === 'primary';
   const isDisabled = disabled || loading;
-  const textColor = isPrimary ? theme.onPrimary : theme.text;
+  const textColor = isPrimary ? theme.onPrimary : theme.primaryText;
 
   return (
     <Pressable
@@ -22,7 +22,7 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: isPrimary ? theme.primary : theme.backgroundElement },
+        isPrimary ? { backgroundColor: theme.primary } : { borderColor: theme.primary, borderWidth: 1.5 },
         pressed && styles.pressed,
         isDisabled && styles.disabled,
       ]}
@@ -30,7 +30,7 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <ThemedText type="smallBold" style={{ color: textColor }}>
+        <ThemedText type="smallBold" style={[styles.label, { color: textColor }]}>
           {title}
         </ThemedText>
       )}
@@ -39,12 +39,17 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
 }
 
 const styles = StyleSheet.create({
+  // Teal fill with black bold text, as "Get Started" in the onboarding mockups; secondary is a teal outline
   button: {
-    minHeight: 48,
+    minHeight: 52,
     borderRadius: Spacing.two,
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  label: {
+    fontSize: 17,
+    lineHeight: 22,
   },
   pressed: {
     opacity: 0.7,

@@ -19,7 +19,7 @@ function fromFeedItem(item: FeedItem): DonationDetail {
     id: item.id,
     item_name: item.item_name,
     donated_at: item.donated_at,
-    expires_on: '',
+    expires_on: item.expires_on ?? '',
     barcode: null,
     nickname: item.nickname,
     food_type_name: null,

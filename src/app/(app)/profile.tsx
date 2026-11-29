@@ -6,7 +6,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { Spacing } from '@/constants/theme';
+import { NavBumpOverhang, Spacing } from '@/constants/theme';
 import { disablePush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/provider/auth-provider';
@@ -43,7 +43,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   content: {
     gap: Spacing.four,
-    paddingBottom: Spacing.four,
+    paddingBottom: Spacing.four + NavBumpOverhang,
   },
   account: {
     gap: Spacing.three,

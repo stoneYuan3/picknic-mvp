@@ -13,6 +13,7 @@ export type FeedItem = {
   id: string;
   item_name: string;
   donated_at: string;
+  expires_on?: string; // YYYY-MM-DD; optional because feed copies saved before Home's Quick Pick don't have it
   nickname: string | null; // null if the donor deleted their account
   photo_path: string | null; // first food photo
 };
@@ -64,7 +65,7 @@ export function isUnlisted(donation: { expires_on: string; donated_at: string })
 export async function fetchFeed(): Promise<FeedItem[] | null> {
   const { data, error } = await supabase
     .from('donations')
-    .select('id, item_name, donated_at, donor:profiles(nickname), donation_photos(kind, path, sort_order)')
+    .select('id, item_name, donated_at, expires_on, donor:profiles(nickname), donation_photos(kind, path, sort_order)')
     .gte('expires_on', campusToday())
     .gte('donated_at', feedCutoff().toISOString())
     .order('donated_at', { ascending: false })
@@ -74,6 +75,7 @@ export async function fetchFeed(): Promise<FeedItem[] | null> {
     id: row.id,
     item_name: row.item_name,
     donated_at: row.donated_at,
+    expires_on: row.expires_on,
     nickname: one(row.donor as One<{ nickname: string }>)?.nickname ?? null,
     photo_path: firstFoodPhoto(row.donation_photos as DonationPhoto[]),
   }));
