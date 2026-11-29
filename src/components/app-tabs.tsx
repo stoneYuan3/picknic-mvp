@@ -24,6 +24,7 @@ const BUMP = require('@/assets/images/ui/nav-active-bg.png');
 const BUMP_WIDTH = 100;
 const BUMP_HEIGHT = 82;
 const ICON_SIZE = 24;
+const ACTIVE_ICON_LIFT = 6; // the active icon's bottom sits this far above the teal bar, inside the bump
 
 // Bottom nav from the UI overhaul (nav-bar.png): teal bar, cream icons; the active tab sits in a cream bump that
 // rises above the bar, with a navy icon and label. One bar for web and native.
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
     top: 10,
   },
   iconActive: {
-    top: -NavBumpOverhang + 36 - ICON_SIZE / 2, // centred in the bump's round top
+    top: -(ICON_SIZE + ACTIVE_ICON_LIFT),
   },
   label: {
     position: 'absolute',
