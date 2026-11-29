@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Mascot } from '@/components/brand/mascot';
+import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { DonationTile } from '@/components/home/donation-tile';
 import { PosterCarousel } from '@/components/home/poster-carousel';
 import { NotificationPrompt } from '@/components/notification-prompt';
@@ -10,7 +10,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { BrandFonts, NavBumpOverhang, Spacing } from '@/constants/theme';
+import { BrandFonts, Spacing } from '@/constants/theme';
 import { useFridgeFeed } from '@/hooks/use-fridge-feed';
 import type { FeedItem } from '@/lib/donations/feed';
 
@@ -121,10 +121,10 @@ export default function HomeScreen() {
               )}
             </View>
           ))}
-          {/* Step 2 of the UI overhaul swaps this for the voting countdown */}
-          <Mascot bubble="Voting opens soon!" width={150} />
         </View>
       </ScrollView>
+      {/* Step 2 of the UI overhaul swaps the bubble for the voting countdown */}
+      <FloatingMascot bubble="Voting opens soon!" />
       <NotificationPrompt />
     </TabScreen>
   );
@@ -133,7 +133,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   content: {
     gap: Spacing.four,
-    paddingBottom: Spacing.four + NavBumpOverhang,
+    paddingBottom: MASCOT_CLEARANCE,
   },
   bell: {
     width: 30,

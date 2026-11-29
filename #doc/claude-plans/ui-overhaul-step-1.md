@@ -52,6 +52,10 @@ SVGs render with `expo-image`, which handles SVG on iOS, Android and web, so no 
 - [screen-header.tsx](src/components/screen-header.tsx): the wordmark replaces the "PickNic" text. Optional `right` slot for the bell.
 - [category-chips](src/components/food/category-chips.tsx) and [chip](src/components/ui/chip.tsx): teal outline, with a filled teal "All" when selected (`vote-page.png`). They mostly pick this up from the tokens.
 
+## Sizes (reference screen 402 × 874)
+- Nav icons are 24 × 24.
+- On Home and Vote the mascot is fixed (`src/components/brand/floating-mascot.tsx`): 120 × 95, 10 px from the right edge and 10 px above the nav bar's top edge (the active tab's bump doesn't count). Scrolling content pads its bottom by `MASCOT_CLEARANCE`.
+
 ## Main nav ([src/components/app-tabs.tsx](src/components/app-tabs.tsx))
 Restyle to match `nav-bar.png`, keeping the `expo-router/ui` `Tabs`:
 - Tabs: **Home** (`/`), **Vote** (`/vote`), **Donation** (`/donate`), **Profile** (`/profile`).

@@ -12,11 +12,12 @@ const ASPECT = 203 / 160; // source image size
 type MascotProps = {
   bubble?: ReactNode; // text (or content) of the yellow speech bubble, shown above-left of the basket
   width?: number;
+  height?: number; // defaults to the artwork's ratio; the image is contained within width × height
   style?: StyleProp<ViewStyle>;
 };
 
 // The PickNic basket mascot, optionally saying something
-export function Mascot({ bubble, width = 180, style }: MascotProps) {
+export function Mascot({ bubble, width = 180, height = width / ASPECT, style }: MascotProps) {
   const theme = useTheme();
 
   return (
@@ -31,7 +32,7 @@ export function Mascot({ bubble, width = 180, style }: MascotProps) {
       ) : null}
       <Image
         source={MASCOT}
-        style={{ width, height: width / ASPECT }}
+        style={{ width, height }}
         contentFit="contain"
         accessibilityIgnoresInvertColors
         accessible={false}

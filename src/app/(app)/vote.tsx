@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { CatalogState } from '@/components/food/catalog-state';
 import { CategoryChips } from '@/components/food/category-chips';
 import { FoodTypeTile } from '@/components/food/food-type-tile';
 import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
-import { NavBumpOverhang, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
 
 const COLUMNS = 3;
@@ -44,6 +45,7 @@ export default function VoteScreen() {
           <CatalogState loading={loading} error={error} empty={!loading && !error} onRetry={reload} />
         }
       />
+      <FloatingMascot />
     </TabScreen>
   );
 }
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
   grid: {
     gap: GAP,
     paddingTop: Spacing.one,
-    paddingBottom: Spacing.four + NavBumpOverhang,
+    paddingBottom: MASCOT_CLEARANCE,
   },
   gridRow: {
     gap: GAP,
