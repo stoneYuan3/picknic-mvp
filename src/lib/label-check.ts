@@ -5,7 +5,7 @@ import type { PhotoStepKind } from '@/lib/donations/steps';
 // First guesses: tune them on real packaging with the dev readout in the guided camera. A wrong "not a label"
 // blocks the donor (there's no override), so keep `reject` high enough that no real label is refused.
 export const LABEL_THRESHOLDS = {
-  reject: 0.8, // "Other" score at or above this (and on top) blocks the photo; high, so only confident calls block
+  reject: 0.9, // "Other" score at or above this (and on top) blocks the photo; high, so only confident calls block
   mismatch: 0.6, // the other label type's score at or above this (and on top) shows a soft hint
 };
 

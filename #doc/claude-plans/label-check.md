@@ -34,7 +34,7 @@ Decided with the user:
 **New: `public/models/label-check/`** holds `model.json`, `weights.bin` and `metadata.json`, copied from `tm-my-image-model/`. They're committed so the Vercel build has them, and served at `/models/label-check/…`. This is the same approach as `public/push-sw.js`.
 
 **New: [src/lib/label-check.ts](src/lib/label-check.ts)** is pure and platform-agnostic, like [photo-quality.ts](src/lib/photo-quality.ts):
-- `LABEL_THRESHOLDS = { reject: 0.8, mismatch: 0.6 }`. These are first guesses, tuned with the dev readout. `reject` was raised from 0.6 to 0.8 so only confident "Other" calls block.
+- `LABEL_THRESHOLDS = { reject: 0.9, mismatch: 0.6 }`. These are first guesses, tuned with the dev readout. `reject` was raised from 0.6 to 0.9 so only confident "Other" calls block.
 - `type LabelScores = { nutrition_facts: number; ingredients: number; Other: number }`.
 - `type LabelVerdict = 'ok' | 'mismatch' | 'not_label'`.
 - `judgeLabel(scores, expected: GuideKind)`:
