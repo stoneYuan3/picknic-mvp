@@ -1,0 +1,5 @@
+0-starting-splash-screen.png is the starting screen when the app just starts
+
+for log in use the same UI style (mascot on top form on bottom) with sign up
+
+for this stage (2026-11-29, 12pm) leave out the student union option for now
