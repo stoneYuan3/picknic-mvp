@@ -49,7 +49,8 @@ export function withPhoto(draft: DonationDraft, kind: PhotoKind, ref: string): {
   return { draft: { ...draft, photos }, removed };
 }
 
-// Nothing entered yet: Back from step 1 can drop it without losing anything
+// Nothing entered in the flow yet (no photos, name or date): Back from step 1 can drop it without losing anything.
+// The food type doesn't count: it's picked before the flow, and "Share Another Item" copies it to the next item.
 export function isEmptyDraft(draft: DonationDraft): boolean {
-  return !draft.foodTypeId && draft.photos.length === 0 && !draft.itemName.trim() && !draft.expiresOn;
+  return draft.photos.length === 0 && !draft.itemName.trim() && !draft.expiresOn;
 }

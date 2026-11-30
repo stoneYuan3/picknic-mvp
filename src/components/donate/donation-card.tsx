@@ -15,6 +15,7 @@ type DonationCardProps = {
   thumbUri: string | null; // review: the donor's item photo; success: the food type icon
   top?: ReactNode; // above the header, e.g. "Item 2 · Remove"
   gallery?: ReactNode; // review only: the donor's photos, tap to retake
+  bottom?: ReactNode; // review only: last inside the card, e.g. the safety confirmation
   onEditCategory?: () => void; // absent = read-only (success page)
   onEditDate?: () => void;
   errors?: Partial<Record<'category' | 'title' | 'date' | 'package', string>>;
@@ -32,6 +33,7 @@ export function DonationCard({
   thumbUri,
   top,
   gallery,
+  bottom,
   onEditCategory,
   onEditDate,
   errors = {},
@@ -67,6 +69,7 @@ export function DonationCard({
           last
         />
       </View>
+      {bottom}
     </View>
   );
 }
