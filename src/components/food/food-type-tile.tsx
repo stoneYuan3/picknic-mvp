@@ -8,6 +8,13 @@ import type { FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { foodPhotoUrl } from '@/lib/food-photos';
 
+const NO_VOTES_BG = '#E4E4E4'; // light grey badge for types nobody has voted for yet
+
+function voteLabel(votes: number): string {
+  if (votes === 0) return 'No votes';
+  return `${votes} ${votes === 1 ? 'vote' : 'votes'}`;
+}
+
 type FoodTypeTileProps = {
   foodType: FoodType;
   onPress?: () => void;
@@ -29,7 +36,7 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes
         voted
           ? `${foodType.name}, your pick today`
           : votes !== undefined
-            ? `${foodType.name}, ${votes} ${votes === 1 ? 'vote' : 'votes'}`
+            ? `${foodType.name}, ${voteLabel(votes).toLowerCase()}`
             : foodType.name
       }
       accessibilityState={selected === undefined ? undefined : { selected }}
@@ -52,9 +59,9 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes
       {/* RN has no reliable greyscale filter on iOS, so the mockup's greyed-out tiles are a cream wash instead */}
       {dimmed ? <View pointerEvents="none" style={[styles.dim, { backgroundColor: theme.background }]} /> : null}
       {votes !== undefined && !voted ? (
-        <View style={[styles.votes, { backgroundColor: theme.accent }]}>
-          <ThemedText style={[styles.votesText, { color: theme.navActive }]}>
-            {votes} {votes === 1 ? 'vote' : 'votes'}
+        <View style={[styles.votes, { backgroundColor: votes > 0 ? theme.accent : NO_VOTES_BG }]}>
+          <ThemedText style={[styles.votesText, { color: votes > 0 ? theme.navActive : theme.textSecondary }]}>
+            {voteLabel(votes)}
           </ThemedText>
         </View>
       ) : null}

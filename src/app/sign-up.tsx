@@ -5,23 +5,21 @@ import { AuthScreen } from '@/components/auth/auth-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
+import { MAX_NICKNAME_LENGTH, MIN_PASSWORD_LENGTH, nicknameError, passwordError } from '@/lib/account-rules';
 import { authErrorMessage } from '@/lib/auth-errors';
 import { supabase } from '@/lib/supabase';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_NICKNAME_LENGTH = 30;
 
 type FieldErrors = Partial<Record<'nickname' | 'email' | 'password', string>>;
 
 function validate(nickname: string, email: string, password: string): FieldErrors {
   const errors: FieldErrors = {};
-  if (!nickname) errors.nickname = 'Enter a nickname.';
-  else if (nickname.length > MAX_NICKNAME_LENGTH)
-    errors.nickname = `Keep it under ${MAX_NICKNAME_LENGTH} characters.`;
+  const nicknameProblem = nicknameError(nickname);
+  if (nicknameProblem) errors.nickname = nicknameProblem;
   if (!EMAIL_PATTERN.test(email)) errors.email = 'Enter a valid email address.';
-  if (password.length < MIN_PASSWORD_LENGTH)
-    errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+  const passwordProblem = passwordError(password);
+  if (passwordProblem) errors.password = passwordProblem;
   return errors;
 }
 

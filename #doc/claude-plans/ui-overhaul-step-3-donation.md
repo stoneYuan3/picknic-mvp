@@ -62,6 +62,8 @@
 - The step 2 label sections are a shared `label-photos-step.tsx`, used by the flow and the review page's edit modal. `food-type-grid.tsx` is a shared 3-column grid for the Donation tab and View more. `byVotes` lives in `src/lib/votes.ts`.
 - `FormField` labels and both date fields (web and native) now match `TextField` (medium grey label, light-teal pill), so every form reads alike. The review page's footer Back button went, because the header has Back. New palette token `primarySoft` (`#E3F7F5`).
 
+- **Later change (Student Choice chip):** the Donation tab's chips are now **Student Choice** (the vote sections), **All** (every type A–Z) and the categories. Student Choice is the default; if nobody has voted, the tab opens on All, and Student Choice shows "Nobody has voted yet, check back later." Every tile on the tab shows its votes, with a grey **"No votes"** badge for types without any. Search still lists every matching type A–Z. `useVoteCounts` returns `{ counts, loaded }`, so the default waits until the counts are known.
+
 ## Plan
 
 ### Data

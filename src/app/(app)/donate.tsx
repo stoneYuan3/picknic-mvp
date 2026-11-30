@@ -18,26 +18,34 @@ import { byVotes } from '@/lib/votes';
 
 const PICKS = 6;
 const ALSO_VOTED = 3;
+const STUDENT_CHOICE = 'student-choice'; // chip id; "All" is null and categories use their ids
 
-// Donation tab (donation-page.png, donation notes): what students are asking for. With no search or category,
-// Student Picks (top 6 by votes) and Students Also Voted For (next 3, "View more" lists every voted type);
-// searching or filtering shows every matching type A–Z, so any sealed item can be donated. Tapping a type
-// starts the donate flow with it filled in.
+// Donation tab (donation-page.png, donation notes): what students are asking for. Chips: Student Choice (Student
+// Picks = top 6 by votes, Students Also Voted For = next 3, "View more" lists every voted type), All (every type
+// A–Z) and one per category. Student Choice is the default, or All when nobody has voted. Search shows every
+// matching type A–Z, so any sealed item can be donated. Every tile shows its votes ("No votes" in grey). Tapping
+// a type starts the donate flow with it filled in.
 export default function DonateScreen() {
   const theme = useTheme();
   const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
-  const votes = useVoteCounts();
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const { counts: votes, loaded: votesLoaded } = useVoteCounts();
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined); // undefined: not picked yet
   const [query, setQuery] = useState('');
 
-  const needle = query.trim().toLowerCase();
-  const filtering = !!needle || !!categoryId;
-  const matches = foodTypes.filter(
-    (t) => (!categoryId || t.category_id === categoryId) && (!needle || t.name.toLowerCase().includes(needle)),
-  );
   const voted = byVotes(foodTypes, votes);
   const picks = voted.slice(0, PICKS);
   const alsoVoted = voted.slice(PICKS, PICKS + ALSO_VOTED);
+
+  // Until the donor picks a chip: Student Choice if anyone has voted, else All (decided once the counts are known)
+  const filter = chosen !== undefined ? chosen : voted.length > 0 ? STUDENT_CHOICE : null;
+  const waitingForVotes = chosen === undefined && !votesLoaded;
+
+  const needle = query.trim().toLowerCase();
+  const categoryId = filter && filter !== STUDENT_CHOICE ? filter : null;
+  const showStudentChoice = filter === STUDENT_CHOICE && !needle;
+  const matches = foodTypes.filter(
+    (t) => (!categoryId || t.category_id === categoryId) && (!needle || t.name.toLowerCase().includes(needle)),
+  );
 
   const donate = (foodType: FoodType) => router.push({ pathname: '/donation/new', params: { foodTypeId: foodType.id } });
 
@@ -53,23 +61,27 @@ export default function DonateScreen() {
         </View>
 
         <SearchField value={query} onChangeText={setQuery} />
-        <CategoryChips categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
+        <CategoryChips
+          categories={categories}
+          leading={[{ id: STUDENT_CHOICE, name: 'Student Choice' }]}
+          selectedId={waitingForVotes ? STUDENT_CHOICE : filter}
+          onSelect={setChosen}
+        />
 
-        {foodTypes.length === 0 ? (
-          <CatalogState loading={loading} error={error} empty={!loading && !error} onRetry={reload} />
-        ) : filtering ? (
+        {foodTypes.length === 0 || waitingForVotes ? (
+          <CatalogState loading={loading || waitingForVotes} error={error} empty={!loading && !error} onRetry={reload} />
+        ) : !showStudentChoice ? (
           matches.length > 0 ? (
-            <FoodTypeGrid foodTypes={matches} onSelect={donate} />
+            <FoodTypeGrid foodTypes={matches} votes={votes} onSelect={donate} />
           ) : (
             <ThemedText themeColor="textSecondary" style={styles.center}>
               No food types match your search.
             </ThemedText>
           )
         ) : picks.length === 0 ? (
-          <View style={styles.section}>
-            <ThemedText style={styles.sectionTitle}>All food types</ThemedText>
-            <FoodTypeGrid foodTypes={foodTypes} onSelect={donate} />
-          </View>
+          <ThemedText themeColor="textSecondary" style={[styles.center, styles.noVotes]}>
+            Nobody has voted yet, check back later.
+          </ThemedText>
         ) : (
           <>
             <View style={styles.section}>
@@ -150,5 +162,9 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
     paddingVertical: Spacing.four,
+  },
+  // Centred in the space the vote sections would fill
+  noVotes: {
+    paddingVertical: Spacing.six * 2,
   },
 });
