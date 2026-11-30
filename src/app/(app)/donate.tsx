@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
+import { RequestBubble } from '@/components/brand/request-bubble';
 import { CatalogState } from '@/components/food/catalog-state';
 import { CategoryChips } from '@/components/food/category-chips';
 import { FoodTypeGrid } from '@/components/food/food-type-grid';
@@ -110,7 +111,7 @@ export default function DonateScreen() {
           </>
         )}
       </ScrollView>
-      <FloatingMascot />
+      <FloatingMascot bubble={<RequestBubble />} />
     </TabScreen>
   );
 }

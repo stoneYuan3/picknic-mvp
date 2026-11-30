@@ -12,12 +12,12 @@ import type { PhotoStepKind } from '@/lib/donations/steps';
 import { judgeLabel, MISMATCH_HINTS, NOT_LABEL_HINTS, type LabelVerdict } from '@/lib/label-check';
 import { classifyStoredPhoto } from '@/lib/label-classifier';
 import { deletePhoto, getPhotoUri } from '@/lib/local-db';
-import { capturePhoto, PhotoPermissionError } from '@/lib/photos';
+import { capturePhoto, PhotoPermissionError, type PhotoSource } from '@/lib/photos';
 
 const CAMERA = require('@/assets/images/ui/donate-camera.svg');
 
-// Lets a footer button open the camera, the same as tapping the frame (step 1's "Take Photo")
-export type PhotoStepHandle = { takePhoto: () => void };
+// Lets footer buttons open the camera, the same as tapping the frame (step 1's "Take Photo"), or the photo library
+export type PhotoStepHandle = { takePhoto: () => void; chooseFromLibrary: () => void };
 
 type PhotoStepProps = {
   ref?: Ref<PhotoStepHandle>;
@@ -41,13 +41,14 @@ export function PhotoStep({ ref, kind, photoRef, onCapture, error, compact }: Ph
 
   const guided = kind !== 'food' && GUIDED_CAMERA_SUPPORTED;
 
-  // The phone camera can't be guided, so label photos are checked after the shot; "not a label" is discarded
-  async function systemCamera() {
+  // The phone camera can't be guided, so label photos are checked after the shot; "not a label" is discarded.
+  // The library is only offered for the custom food type photo; donations stay camera-only.
+  async function systemCamera(source: PhotoSource = 'camera') {
     setCaptureError(null);
     setLabelHint(null);
     setBusy(true);
     try {
-      const ref = await capturePhoto('camera');
+      const ref = await capturePhoto(source);
       if (!ref) return;
       if (kind !== 'food') {
         const verdict = await labelVerdict(ref, kind);
@@ -77,7 +78,7 @@ export function PhotoStep({ ref, kind, photoRef, onCapture, error, compact }: Ph
     setGuidedOpen(true);
   }
 
-  useImperativeHandle(ref, () => ({ takePhoto }));
+  useImperativeHandle(ref, () => ({ takePhoto, chooseFromLibrary: () => void systemCamera('library') }));
 
   const frameColor = error && !photoRef ? theme.danger : theme.primary;
 

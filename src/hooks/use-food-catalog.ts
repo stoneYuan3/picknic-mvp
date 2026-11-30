@@ -39,6 +39,13 @@ type CatalogState = Catalog & {
 
 const CACHE_KEY = 'catalog';
 
+// Every mounted catalog reloads when this is called (e.g. after a custom food type is added): the tabs stay
+// mounted, so they wouldn't otherwise see the new type
+const reloaders = new Set<() => void>();
+export function refreshFoodCatalog() {
+  reloaders.forEach((reload) => reload());
+}
+
 // Categories, food types and allergens from Supabase (RLS: readable by any logged-in user).
 // Types come back sorted A–Z, which is also the Vote page's order (voting notes).
 async function fetchCatalog(): Promise<Catalog | null> {
@@ -102,6 +109,15 @@ export function useFoodCatalog() {
     setState((prev) => ({ ...prev, loading: true, error: null }));
     setAttempt((n) => n + 1);
   }
+
+  // Quiet refetch: the lists stay on screen (no loading state) while it runs
+  useEffect(() => {
+    const refetch = () => setAttempt((n) => n + 1);
+    reloaders.add(refetch);
+    return () => {
+      reloaders.delete(refetch);
+    };
+  }, []);
 
   return { ...state, reload };
 }
