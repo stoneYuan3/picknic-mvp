@@ -9,7 +9,7 @@ import { DonationReview } from '@/components/donate/donation-review';
 import { EditStepModal } from '@/components/donate/edit-step-modal';
 import { ItemDetailsStep } from '@/components/donate/item-details-step';
 import { LabelPhotosStep } from '@/components/donate/label-photos-step';
-import { PhotoStep } from '@/components/donate/photo-step';
+import { PhotoStep, type PhotoStepHandle } from '@/components/donate/photo-step';
 import { ShareAnotherButton } from '@/components/donate/share-another-button';
 import { StepProgress } from '@/components/donate/step-progress';
 import { ThemedText } from '@/components/themed-text';
@@ -56,7 +56,7 @@ function resumePosition(items: DonationDraft[]): { at: Position; pickTypeFor: st
 }
 
 // Donate flow (UI overhaul step 3): 3 steps per item (photo of the item, both label photos, details), "Share
-// Another Item" for more, then one review page for the sitting. The food type is picked on the Donation tab;
+// Another Item" for another package of the same food type, then one review page for the sitting. The food type is picked on the Donation tab;
 // an item without one gets the picker in a modal. Every item is a local draft saved on each change, so the
 // whole flow works offline and survives closing. Opened from the Donation tab (foodTypeId) or a rejected upload
 // reopened from Profile (draftId: straight to the review page).
@@ -69,6 +69,7 @@ export default function NewDonationScreen() {
   const [position, setPosition] = useState<Position>({ kind: 'review' });
   const [pickTypeFor, setPickTypeFor] = useState<string | null>(null); // draft id whose food type is being picked
   const typePicked = useRef(false); // the picker's onSave ran before its onClose
+  const itemPhotoRef = useRef<PhotoStepHandle>(null); // step 1's frame, so the footer's Take Photo can open the camera
   const [showErrors, setShowErrors] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -173,14 +174,15 @@ export default function NewDonationScreen() {
     goTo(position.step < 3 ? { ...position, step: (position.step + 1) as Step } : { kind: 'review' });
   }
 
-  // "Share Another Item": a new item in this sitting, starting with its food type
+  // "Share Another Item": another package of the same food type, starting at its photo (designer feedback). A
+  // different type is picked through "Donate more" on the Donation Submitted page instead.
   function addAnother() {
-    if (position.kind !== 'step' || !stepComplete()) return;
-    const draft = createDraft(null);
+    if (position.kind !== 'step' || !stepComplete() || !current) return;
+    const draft = createDraft(current.foodTypeId);
     void putDraft(draft);
     setItems((list) => [...list, draft]);
     goTo({ kind: 'step', index: items.length, step: 1 });
-    setPickTypeFor(draft.id);
+    if (!draft.foodTypeId) setPickTypeFor(draft.id); // shouldn't happen: step 3 is only reached with a type
   }
 
   // Step 1 of a later item that's still empty: drop it and return to the previous item's details
@@ -256,7 +258,9 @@ export default function NewDonationScreen() {
   // ---------- render ----------
   const copy = step ? STEP_COPY[step] : null;
   const pickingDraft = pickTypeFor ? items.find((d) => d.id === pickTypeFor) : undefined;
-  const continueTitle = step === 1 && current && photoOf(current, 'food') ? 'Use This Photo' : 'Continue';
+  // Step 1: "Take Photo" opens the camera until there's a photo, then "Use This Photo" moves on (designer feedback)
+  const needsItemPhoto = step === 1 && !!current && !photoOf(current, 'food');
+  const continueTitle = step === 1 ? 'Use This Photo' : 'Continue';
 
   return (
     <ThemedView style={styles.fill}>
@@ -326,6 +330,7 @@ export default function NewDonationScreen() {
 
               {step === 1 ? (
                 <PhotoStep
+                  ref={itemPhotoRef}
                   key={`${current.id}-food`}
                   kind="food"
                   photoRef={photoOf(current, 'food')}
@@ -355,7 +360,12 @@ export default function NewDonationScreen() {
             <View style={styles.footer}>
               <View style={styles.footerInner}>
                 {step === 3 ? <ShareAnotherButton onPress={addAnother} /> : null}
-                <Button title={continueTitle} onPress={next} />
+                {needsItemPhoto ? (
+                  // Calls takePhoto inside the tap, so iOS's motion-permission prompt for the guided camera still works
+                  <Button title="Take Photo" icon="camera" onPress={() => itemPhotoRef.current?.takePhoto()} />
+                ) : (
+                  <Button title={continueTitle} onPress={next} />
+                )}
               </View>
             </View>
           </KeyboardAvoidingView>

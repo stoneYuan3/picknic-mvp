@@ -66,6 +66,8 @@
 
 - **Later change (new review and success page):** the review is now the 4th progress dash and uses `donation-card.tsx`. The header shows "Your donation" and the food type, with the item photo. The rows are Category (Edit → type picker), Title (read-only), Best before (Edit → `date-edit-modal.tsx`) and Package (read-only). The photo gallery stays, with its retake popup. A safety checkbox must be ticked before "Share donation". After sharing, the donor goes to `/donation/success` ("Donation Submitted": `map-placeholder.png` with the mascot "Location: Community Office" bubble, read-only cards, then **Home** or **Donate more**, which leads to the Donation tab). Deferred: the header gradient and the quantity row.
 
+- **Later change (designer feedback):** "+ Share Another Item" now adds another package of the **same food type** and starts at Photo of Item, with no type picker. A different type is chosen with **Donate more** on Donation Submitted. Step 1's footer button reads **Take Photo** (camera icon; it opens the camera, like tapping the frame) until a photo exists, then **Use This Photo** (same as Continue). `isEmptyDraft` ignores the food type, so Back from an untouched extra item still drops it.
+
 ## Plan
 
 ### Data

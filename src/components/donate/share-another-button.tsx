@@ -4,7 +4,7 @@ import { ThemedText } from '@/components/themed-text';
 import { BrandFonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-// Dashed "+ Share Another Item" on Item Details: saves this item and starts the next one in the same sitting
+// Dashed "+ Share Another Item" on Item Details: another package of the same food type, starting at its photo
 export function ShareAnotherButton({ onPress }: { onPress: () => void }) {
   const theme = useTheme();
   return (

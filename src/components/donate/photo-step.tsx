@@ -1,6 +1,6 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useImperativeHandle, useState, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { GUIDED_CAMERA_SUPPORTED, GuidedCamera, requestMotionPermission } from '@/components/donate/guided-camera';
@@ -16,7 +16,11 @@ import { capturePhoto, PhotoPermissionError } from '@/lib/photos';
 
 const CAMERA = require('@/assets/images/ui/donate-camera.svg');
 
+// Lets a footer button open the camera, the same as tapping the frame (step 1's "Take Photo")
+export type PhotoStepHandle = { takePhoto: () => void };
+
 type PhotoStepProps = {
+  ref?: Ref<PhotoStepHandle>;
   kind: PhotoStepKind;
   photoRef: string | null;
   onCapture: (ref: string) => void; // the parent swaps it in and deletes any photo it replaces
@@ -27,7 +31,7 @@ type PhotoStepProps = {
 // One photo in a framed area; the whole frame is the button (donation notes), camera only. Label photos (nutrition,
 // ingredients) go through the quality-checked guided camera on the web; the item photo and native builds use the
 // system camera.
-export function PhotoStep({ kind, photoRef, onCapture, error, compact }: PhotoStepProps) {
+export function PhotoStep({ ref, kind, photoRef, onCapture, error, compact }: PhotoStepProps) {
   const theme = useTheme();
   const uri = useStoredPhoto(photoRef);
   const [busy, setBusy] = useState(false);
@@ -72,6 +76,8 @@ export function PhotoStep({ kind, photoRef, onCapture, error, compact }: PhotoSt
     setLabelHint(null);
     setGuidedOpen(true);
   }
+
+  useImperativeHandle(ref, () => ({ takePhoto }));
 
   const frameColor = error && !photoRef ? theme.danger : theme.primary;
 

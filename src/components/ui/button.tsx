@@ -1,4 +1,6 @@
-import { ActivityIndicator, Pressable, StyleSheet, type PressableProps } from 'react-native';
+import { Feather } from '@react-native-vector-icons/feather';
+import type { ComponentProps } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -8,9 +10,10 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
   variant?: 'primary' | 'secondary';
   loading?: boolean;
+  icon?: ComponentProps<typeof Feather>['name']; // drawn before the title, e.g. "camera" for Take Photo
 };
 
-export function Button({ title, variant = 'primary', loading = false, disabled, ...props }: ButtonProps) {
+export function Button({ title, variant = 'primary', loading = false, disabled, icon, ...props }: ButtonProps) {
   const theme = useTheme();
   const isPrimary = variant === 'primary';
   const isDisabled = disabled || loading;
@@ -30,9 +33,12 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <ThemedText type="smallBold" style={[styles.label, { color: textColor }]}>
-          {title}
-        </ThemedText>
+        <View style={styles.content}>
+          {icon ? <Feather name={icon} size={22} color={textColor} /> : null}
+          <ThemedText type="smallBold" style={[styles.label, { color: textColor }]}>
+            {title}
+          </ThemedText>
+        </View>
       )}
     </Pressable>
   );
@@ -46,6 +52,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   label: {
     fontSize: 17,
