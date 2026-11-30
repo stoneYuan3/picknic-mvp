@@ -63,7 +63,7 @@ function resumePosition(items: DonationDraft[]): { at: Position; pickTypeFor: st
 export default function NewDonationScreen() {
   const { foodTypeId, draftId } = useLocalSearchParams<{ foodTypeId?: string; draftId?: string }>();
   const theme = useTheme();
-  const { foodTypes } = useFoodCatalog();
+  const { foodTypes, categories } = useFoodCatalog();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [items, setItems] = useState<DonationDraft[]>([]);
   const [position, setPosition] = useState<Position>({ kind: 'review' });
@@ -247,7 +247,10 @@ export default function NewDonationScreen() {
     saveTimers.current.clear();
     await enqueueDrafts(items);
     setSubmitting(false);
-    router.dismissTo('/profile'); // shows them under "Pending uploads" until each upload succeeds
+    // "Donation Submitted"; replace, so Back can't return to a review that's already been sent. Uploads carry on
+    // in the background (Profile -> Pending uploads).
+    const summary = items.map(({ foodTypeId, itemName, expiresOn }) => ({ foodTypeId, itemName, expiresOn }));
+    router.replace({ pathname: '/donation/success', params: { items: JSON.stringify(summary) } });
   }
 
   // ---------- render ----------
@@ -272,7 +275,10 @@ export default function NewDonationScreen() {
             <ThemedText style={styles.headerTitle}>Donate Item</ThemedText>
             <View style={styles.headerSide} />
           </View>
-          {phase.kind === 'flow' && step ? <StepProgress count={STEPS.length} current={step} /> : null}
+          {/* The review is the 4th dash (Donation – Review mockup) */}
+          {phase.kind === 'flow' ? (
+            <StepProgress count={STEPS.length + 1} current={step ?? STEPS.length + 1} />
+          ) : null}
         </View>
 
         {phase.kind === 'loading' ? <ActivityIndicator color={theme.primary} style={styles.loading} /> : null}
@@ -295,6 +301,7 @@ export default function NewDonationScreen() {
           <DonationReview
             items={items}
             foodTypes={foodTypes}
+            categories={categories}
             onChange={updateItem}
             onRemove={removeItem}
             onConfirm={confirm}

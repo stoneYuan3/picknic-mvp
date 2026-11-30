@@ -64,6 +64,8 @@
 
 - **Later change (Student Choice chip):** the Donation tab's chips are now **Student Choice** (the vote sections), **All** (every type A–Z) and the categories. Student Choice is the default; if nobody has voted, the tab opens on All, and Student Choice shows "Nobody has voted yet, check back later." Every tile on the tab shows its votes, with a grey **"No votes"** badge for types without any. Search still lists every matching type A–Z. `useVoteCounts` returns `{ counts, loaded }`, so the default waits until the counts are known.
 
+- **Later change (new review and success page):** the review is now the 4th progress dash and uses `donation-card.tsx`. The header shows "Your donation" and the food type, with the item photo. The rows are Category (Edit → type picker), Title (read-only), Best before (Edit → `date-edit-modal.tsx`) and Package (read-only). The photo gallery stays, with its retake popup. A safety checkbox must be ticked before "Share donation". After sharing, the donor goes to `/donation/success` ("Donation Submitted": `map-placeholder.png` with the mascot "Location: Community Office" bubble, read-only cards, then **Home** or **Donate more**, which leads to the Donation tab). Deferred: the header gradient and the quantity row.
+
 ## Plan
 
 ### Data
