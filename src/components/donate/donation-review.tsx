@@ -36,16 +36,26 @@ type Editing = { id: string; target: EditTarget | 'date' };
 
 // Review page (Donation – Review (Step 3).png): one card per item of this sitting. Category and Best before are
 // edited in popups, the photos keep their retake popup; Title and Package aren't editable here (Back to Item
-// Details changes them). "Share donation" needs the safety confirmation ticked and every item complete.
+// Details changes them). Each card has its own safety confirmation; "Share donation" needs every item confirmed
+// and complete. Confirmations aren't saved with the drafts, so reopening the review asks again.
 export function DonationReview({ items, foodTypes, categories, onChange, onRemove, onConfirm, submitting }: DonationReviewProps) {
-  const theme = useTheme();
   const [showErrors, setShowErrors] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmedIds, setConfirmedIds] = useState<ReadonlySet<string>>(new Set());
   const [editing, setEditing] = useState<Editing | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Record<string, number>>({});
 
   const editingDraft = editing ? items.find((item) => item.id === editing.id) : undefined;
+  const allConfirmed = items.every((item) => confirmedIds.has(item.id));
+
+  function toggleConfirmed(id: string) {
+    setConfirmedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function share() {
     const incomplete = items.find((item) => firstIncompleteStep(item) !== null);
@@ -82,26 +92,11 @@ export function DonationReview({ items, foodTypes, categories, onChange, onRemov
                 errors={showErrors ? validateDraft(item) : {}}
                 onEdit={(target) => setEditing({ id: item.id, target })}
                 onRemove={() => confirmRemove(item, () => onRemove(item.id))}
+                confirmed={confirmedIds.has(item.id)}
+                onToggleConfirmed={() => toggleConfirmed(item.id)}
               />
             </View>
           ))}
-
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: confirmed }}
-            onPress={() => setConfirmed((v) => !v)}
-            style={styles.confirmRow}>
-            <View
-              style={[
-                styles.checkbox,
-                { borderColor: theme.primary, backgroundColor: confirmed ? theme.primary : theme.surface },
-              ]}>
-              {confirmed ? <Feather name="check" size={18} color={theme.onPrimary} /> : null}
-            </View>
-            <ThemedText style={styles.confirmText} themeColor="textSecondary">
-              I confirm this food is safe to eat and within its best-before date.
-            </ThemedText>
-          </Pressable>
         </View>
       </ScrollView>
 
@@ -110,7 +105,7 @@ export function DonationReview({ items, foodTypes, categories, onChange, onRemov
           <Button
             title={items.length > 1 ? `Share ${items.length} donations` : 'Share donation'}
             loading={submitting}
-            disabled={!confirmed}
+            disabled={!allConfirmed}
             onPress={share}
           />
         </View>
@@ -158,9 +153,22 @@ type ReviewCardProps = {
   errors: FieldErrors;
   onEdit: (target: EditTarget | 'date') => void;
   onRemove: () => void;
+  confirmed: boolean;
+  onToggleConfirmed: () => void;
 };
 
-function ReviewCard({ draft, number, count, foodTypes, categories, errors, onEdit, onRemove }: ReviewCardProps) {
+function ReviewCard({
+  draft,
+  number,
+  count,
+  foodTypes,
+  categories,
+  errors,
+  onEdit,
+  onRemove,
+  confirmed,
+  onToggleConfirmed,
+}: ReviewCardProps) {
   const theme = useTheme();
   const foodType = foodTypes.find((t) => t.id === draft.foodTypeId);
   const category = categories.find((c) => c.id === foodType?.category_id);
@@ -176,6 +184,7 @@ function ReviewCard({ draft, number, count, foodTypes, categories, errors, onEdi
       expiresOn={draft.expiresOn}
       sealed={draft.sealed}
       thumbUri={itemPhoto}
+      bottom={<SafetyCheck checked={confirmed} onToggle={onToggleConfirmed} />}
       onEditCategory={() => onEdit('foodType')}
       onEditDate={() => onEdit('date')}
       errors={{
@@ -230,6 +239,25 @@ function ReviewCard({ draft, number, count, foodTypes, categories, errors, onEdi
         </View>
       }
     />
+  );
+}
+
+// "I confirm this food is safe to eat…": one per card, every item must be ticked before sharing
+function SafetyCheck({ checked, onToggle }: { checked: boolean; onToggle: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      onPress={onToggle}
+      style={styles.confirmRow}>
+      <View style={[styles.checkbox, { borderColor: theme.primary, backgroundColor: checked ? theme.primary : theme.surface }]}>
+        {checked ? <Feather name="check" size={18} color={theme.onPrimary} /> : null}
+      </View>
+      <ThemedText style={styles.confirmText} themeColor="textSecondary">
+        I confirm this food is safe to eat and within its best-before date.
+      </ThemedText>
+    </Pressable>
   );
 }
 
