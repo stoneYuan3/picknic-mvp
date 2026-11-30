@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { EditStepModal } from '@/components/donate/edit-step-modal';
+import { EditStepModal, type EditTarget } from '@/components/donate/edit-step-modal';
 import { ItemDetailsFields } from '@/components/donate/item-details-step';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { FoodType } from '@/hooks/use-food-catalog';
 import { useStoredPhoto } from '@/hooks/use-stored-photo';
 import { useTheme } from '@/hooks/use-theme';
-import { photoOf, type PhotoStepKind, type Step } from '@/lib/donations/steps';
+import { photoOf, type PhotoStepKind } from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 import { firstIncompleteStep, validateDraft, type FieldErrors } from '@/lib/donations/validate';
 import { foodPhotoUrl } from '@/lib/food-photos';
@@ -21,22 +21,20 @@ type DonationReviewProps = {
   foodTypes: FoodType[];
   onChange: (next: DonationDraft) => void;
   onRemove: (id: string) => void;
-  onBack: () => void;
   onConfirm: () => void;
   submitting: boolean;
 };
 
-const GALLERY: { kind: PhotoStepKind; step: Step; label: string }[] = [
-  { kind: 'food', step: 2, label: 'Item' },
-  { kind: 'nutrition_label', step: 3, label: 'Nutrition' },
-  { kind: 'ingredients', step: 4, label: 'Ingredients' },
+const GALLERY: { kind: PhotoStepKind; target: EditTarget; label: string }[] = [
+  { kind: 'food', target: 1, label: 'Item' },
+  { kind: 'nutrition_label', target: 2, label: 'Nutrition' },
+  { kind: 'ingredients', target: 2, label: 'Ingredients' },
 ];
 
-// Confirmation page: every item of this sitting. Steps 1–4 reopen in a modal; title and date edit in place.
-export function DonationReview({ items, foodTypes, onChange, onRemove, onBack, onConfirm, submitting }: DonationReviewProps) {
-  const theme = useTheme();
+// Confirmation page: every item of this sitting. The food type and photos reopen in a modal; the details edit in place.
+export function DonationReview({ items, foodTypes, onChange, onRemove, onConfirm, submitting }: DonationReviewProps) {
   const [showErrors, setShowErrors] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; step: Step } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; target: EditTarget } | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Record<string, number>>({});
 
@@ -76,7 +74,7 @@ export function DonationReview({ items, foodTypes, onChange, onRemove, onBack, o
                 foodType={foodTypes.find((t) => t.id === item.foodTypeId)}
                 errors={showErrors ? validateDraft(item) : {}}
                 canRemove={items.length > 1}
-                onEdit={(step) => setEditing({ id: item.id, step })}
+                onEdit={(target) => setEditing({ id: item.id, target })}
                 onChange={(patch) => onChange({ ...item, ...patch })}
                 onRemove={() => confirmRemove(item, () => onRemove(item.id))}
               />
@@ -85,11 +83,9 @@ export function DonationReview({ items, foodTypes, onChange, onRemove, onBack, o
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.line }]}>
+      <View style={styles.footer}>
+        {/* Back is in the screen header, as on the step screens */}
         <View style={styles.footerRow}>
-          <View style={styles.footerButton}>
-            <Button title="Back" variant="secondary" disabled={submitting} onPress={onBack} />
-          </View>
           <View style={styles.footerButton}>
             <Button title={items.length > 1 ? `Confirm ${items.length} items` : 'Confirm'} loading={submitting} onPress={confirm} />
           </View>
@@ -98,7 +94,7 @@ export function DonationReview({ items, foodTypes, onChange, onRemove, onBack, o
 
       {editing && editingDraft ? (
         <EditStepModal
-          step={editing.step}
+          target={editing.target}
           draft={editingDraft}
           foodTypes={foodTypes}
           onSave={onChange}
@@ -129,7 +125,7 @@ type ItemCardProps = {
   foodType: FoodType | undefined;
   errors: FieldErrors;
   canRemove: boolean;
-  onEdit: (step: Step) => void;
+  onEdit: (target: EditTarget) => void;
   onChange: (patch: Partial<DonationDraft>) => void;
   onRemove: () => void;
 };
@@ -163,13 +159,13 @@ function ItemCard({ draft, number, foodType, errors, canRemove, onEdit, onChange
       ) : null}
 
       <View style={styles.gallery}>
-        {GALLERY.map(({ kind, step, label }) => (
+        {GALLERY.map(({ kind, target, label }) => (
           <GalleryPhoto
             key={kind}
             photoRef={photoOf(draft, kind)}
             label={label}
             missing={!!errors[kind === 'food' ? 'foodPhoto' : kind === 'nutrition_label' ? 'nutritionPhoto' : 'ingredientsPhoto']}
-            onPress={() => onEdit(step)}
+            onPress={() => onEdit(target)}
           />
         ))}
       </View>
@@ -182,7 +178,7 @@ function ItemCard({ draft, number, foodType, errors, canRemove, onEdit, onChange
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={foodType ? `Food type: ${foodType.name}. Change` : 'Choose a food type'}
-        onPress={() => onEdit(1)}
+        onPress={() => onEdit('foodType')}
         style={({ pressed }) => [
           styles.typeRow,
           { backgroundColor: theme.backgroundElement, borderColor: errors.foodType ? theme.danger : 'transparent' },
@@ -312,7 +308,6 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   footer: {
-    borderTopWidth: 1,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + Spacing.one,
   },

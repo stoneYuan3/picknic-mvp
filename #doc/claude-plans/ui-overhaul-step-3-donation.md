@@ -51,14 +51,16 @@
 - **Progress bar:** completed dashes are teal, the current one is wider with the Figma gradient `linear-gradient(90deg, #61B9B0 0%, #FAC750 209.04%)`, and upcoming ones are light teal. Try `experimental_backgroundImage` (RN 0.76+), with solid teal where it isn't supported.
 - `donation-page.png` shows the nav with **Vote** active; that's a designer error, and the Donation tab is the active one.
 
-## Ask the user before building
-1. **Bottom nav during the flow.** The mockups show the tab bar on the donate step screens, with Donation active. Today the flow is a full-screen modal with no nav. Recommended: keep the modal and match the mockups' header ("‹ Back", centred "Donate Item"). Showing the nav means moving the flow inside the `(app)` tabs, which `expo-router/ui` `Tabs` only supports as hidden triggers, and leaving mid-flow becomes ambiguous.
-2. **The Donation tab while searching, filtering, or with no votes.** The notes only describe the vote sections, but donors must be able to donate any sealed item. Recommended:
-   - With no search text and "All" selected, show Student Picks and Students Also Voted For.
-   - While searching or with a category chip on, show a plain A–Z grid of every matching type, without badges.
-   - With no votes at all, show an "All food types" A–Z grid.
-3. **"View more" page:** all voted types sorted by votes. Should it show vote badges? The mockup shows none. Recommended: show badges for consistency.
-4. **The Fridge Feed's "Donate food" buttons:** step 1 (food type) is no longer in the flow. Recommended: send them to the Donation tab (`router.navigate('/donate')`).
+## Decided with the user (answers to the open questions)
+1. **Nav:** the step screens stay a full-screen page without the tab bar, with the mockup header ("‹ Back", centred "Donate Item"). The Donation tab itself keeps the nav.
+2. **Donation tab while searching or filtering:** a plain A–Z grid of every matching type, without badges. With no votes at all it shows an "All food types" A–Z grid.
+3. **View more:** shows "N votes" badges.
+4. **Fridge Feed "Donate food":** goes to the Donation tab.
+
+## As built (differences from the plan below)
+- The progress gradient uses `expo-linear-gradient` (`#61B9B0` → `#AAC082`, which is where the Figma gradient sits at the dash's end), because react-native-web ignores `experimental_backgroundImage`.
+- The step 2 label sections are a shared `label-photos-step.tsx`, used by the flow and the review page's edit modal. `food-type-grid.tsx` is a shared 3-column grid for the Donation tab and View more. `byVotes` lives in `src/lib/votes.ts`.
+- `FormField` labels and both date fields (web and native) now match `TextField` (medium grey label, light-teal pill), so every form reads alike. The review page's footer Back button went, because the header has Back. New palette token `primarySoft` (`#E3F7F5`).
 
 ## Plan
 

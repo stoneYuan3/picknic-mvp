@@ -2,7 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { BrandFonts, Spacing } from '@/constants/theme';
 
 type FormFieldProps = PropsWithChildren<{
   label: string;
@@ -18,7 +18,7 @@ export function FormField({ label, required, badge, helper, error, onLayout, chi
   return (
     <View style={styles.field} onLayout={onLayout}>
       <View style={styles.labelRow}>
-        <ThemedText type="smallBold" style={styles.label}>
+        <ThemedText themeColor="textSecondary" style={styles.label}>
           {label}
           {required ? <ThemedText themeColor="danger"> *</ThemedText> : null}
         </ThemedText>
@@ -48,7 +48,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  // Same label style as TextField, so every form field reads alike
   label: {
+    fontFamily: BrandFonts.medium,
     fontSize: 16,
     lineHeight: 22,
   },

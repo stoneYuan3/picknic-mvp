@@ -51,7 +51,7 @@ export default function FeedScreen() {
                       Offline: showing the saved feed.
                     </ThemedText>
                   ) : null}
-                  <Button title="Donate food" variant="secondary" onPress={() => router.push('/donation/new')} />
+                  <Button title="Donate food" variant="secondary" onPress={() => router.navigate('/donate')} />
                 </View>
               ) : undefined
             }
@@ -71,7 +71,7 @@ export default function FeedScreen() {
                     <ThemedText themeColor="textSecondary" style={styles.emptyText}>
                       No donations yet. Be the first!
                     </ThemedText>
-                    <Button title="Donate food" onPress={() => router.push('/donation/new')} />
+                    <Button title="Donate food" onPress={() => router.navigate('/donate')} />
                   </>
                 )}
               </View>

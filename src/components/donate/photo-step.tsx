@@ -5,8 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { GUIDED_CAMERA_SUPPORTED, GuidedCamera, requestMotionPermission } from '@/components/donate/guided-camera';
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
-import { Spacing } from '@/constants/theme';
+import { BrandFonts, Spacing } from '@/constants/theme';
 import { useStoredPhoto } from '@/hooks/use-stored-photo';
 import { useTheme } from '@/hooks/use-theme';
 import type { PhotoStepKind } from '@/lib/donations/steps';
@@ -15,22 +14,20 @@ import { classifyStoredPhoto } from '@/lib/label-classifier';
 import { deletePhoto, getPhotoUri } from '@/lib/local-db';
 import { capturePhoto, PhotoPermissionError } from '@/lib/photos';
 
-const HINTS: Record<PhotoStepKind, string> = {
-  food: 'Show the whole front of the package so students can see what it is.',
-  nutrition_label: 'Fit the whole Nutrition Facts table in the frame. The camera checks that it’s sharp and well lit.',
-  ingredients: 'Fit the whole ingredient list in the frame. The camera checks that it’s sharp and well lit.',
-};
+const CAMERA = require('@/assets/images/ui/donate-camera.svg');
 
 type PhotoStepProps = {
   kind: PhotoStepKind;
   photoRef: string | null;
   onCapture: (ref: string) => void; // the parent swaps it in and deletes any photo it replaces
   error?: string;
+  compact?: boolean; // step 2: a shorter, tinted frame with a "Take a clear photo" caption (two frames per screen)
 };
 
-// Steps 2–4: one photo in a framed area, camera only. Label photos (nutrition, ingredients) go through the
-// quality-checked guided camera on the web; the item photo and native builds use the system camera.
-export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) {
+// One photo in a framed area; the whole frame is the button (donation notes), camera only. Label photos (nutrition,
+// ingredients) go through the quality-checked guided camera on the web; the item photo and native builds use the
+// system camera.
+export function PhotoStep({ kind, photoRef, onCapture, error, compact }: PhotoStepProps) {
   const theme = useTheme();
   const uri = useStoredPhoto(photoRef);
   const [busy, setBusy] = useState(false);
@@ -85,7 +82,11 @@ export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) 
         accessibilityLabel={photoRef ? 'Retake photo' : 'Take photo'}
         disabled={busy}
         onPress={takePhoto}
-        style={[styles.frame, { borderColor: frameColor, backgroundColor: theme.surface }]}>
+        style={[
+          styles.frame,
+          compact && styles.compactFrame,
+          { borderColor: frameColor, backgroundColor: compact ? theme.primarySoft : theme.background },
+        ]}>
         {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" transition={150} /> : null}
 
         <Corner style={styles.topLeft} color={frameColor} />
@@ -94,25 +95,23 @@ export function PhotoStep({ kind, photoRef, onCapture, error }: PhotoStepProps) 
         <Corner style={styles.bottomRight} color={frameColor} />
 
         {photoRef ? (
-          <View style={styles.retake}>
-            <Feather name="camera" size={16} color="#FFFFFF" />
-            <ThemedText type="smallBold" style={styles.retakeText}>
-              Retake
-            </ThemedText>
+          <View style={[styles.retake, { backgroundColor: theme.accent }]}>
+            <Feather name="camera" size={16} color={theme.text} />
+            <ThemedText type="small">Retake</ThemedText>
           </View>
         ) : (
           <View style={styles.empty}>
             {busy ? (
               <ActivityIndicator color={theme.primary} />
             ) : (
-              <Feather name="camera" size={56} color={theme.primary} />
+              <Image source={CAMERA} style={compact ? styles.cameraCompact : styles.camera} contentFit="contain" />
             )}
-            <ThemedText style={styles.hint}>{HINTS[kind]}</ThemedText>
+            {compact ? (
+              <ThemedText style={[styles.caption, { color: theme.primary }]}>Take a clear photo</ThemedText>
+            ) : null}
           </View>
         )}
       </Pressable>
-
-      {!photoRef ? <Button title="Take Photo" loading={busy} onPress={takePhoto} /> : null}
 
       {captureError || error ? (
         <ThemedText type="small" themeColor="danger">
@@ -164,7 +163,7 @@ const styles = StyleSheet.create({
   frame: {
     width: '100%',
     aspectRatio: 3 / 4,
-    maxHeight: 460,
+    maxHeight: 520,
     alignSelf: 'center',
     borderWidth: 2,
     borderStyle: 'dashed',
@@ -172,6 +171,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  compactFrame: {
+    aspectRatio: undefined,
+    height: 180,
   },
   photo: {
     position: 'absolute',
@@ -192,11 +195,20 @@ const styles = StyleSheet.create({
   bottomRight: { bottom: INSET, right: INSET, borderBottomWidth: 3, borderRightWidth: 3 },
   empty: {
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.five,
+    gap: Spacing.two,
   },
-  hint: {
-    textAlign: 'center',
+  camera: {
+    width: 136,
+    height: 136,
+  },
+  cameraCompact: {
+    width: 64,
+    height: 64,
+  },
+  caption: {
+    fontFamily: BrandFonts.medium,
+    fontSize: 14,
+    lineHeight: 20,
   },
   retake: {
     position: 'absolute',
@@ -208,9 +220,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-  },
-  retakeText: {
-    color: '#FFFFFF',
   },
 });

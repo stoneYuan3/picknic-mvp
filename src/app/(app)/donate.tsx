@@ -1,39 +1,154 @@
+import { Feather } from '@react-native-vector-icons/feather';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { FoodTypePicker } from '@/components/donate/food-type-picker';
-import { ScreenHeader } from '@/components/screen-header';
+import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
+import { CatalogState } from '@/components/food/catalog-state';
+import { CategoryChips } from '@/components/food/category-chips';
+import { FoodTypeGrid } from '@/components/food/food-type-grid';
 import { TabScreen } from '@/components/tab-screen';
-import { NavBumpOverhang, Spacing } from '@/constants/theme';
-import { useFoodCatalog } from '@/hooks/use-food-catalog';
+import { ThemedText } from '@/components/themed-text';
+import { SearchField } from '@/components/ui/search-field';
+import { BrandFonts, Spacing } from '@/constants/theme';
+import { useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
+import { useTheme } from '@/hooks/use-theme';
+import { useVoteCounts } from '@/hooks/use-vote-counts';
+import { byVotes } from '@/lib/votes';
 
-// Donate: step 1 of the donate flow (search + grid). Choosing a type opens the flow at step 2 with it set.
+const PICKS = 6;
+const ALSO_VOTED = 3;
+
+// Donation tab (donation-page.png, donation notes): what students are asking for. With no search or category,
+// Student Picks (top 6 by votes) and Students Also Voted For (next 3, "View more" lists every voted type);
+// searching or filtering shows every matching type A–Z, so any sealed item can be donated. Tapping a type
+// starts the donate flow with it filled in.
 export default function DonateScreen() {
-  const { foodTypes, loading, error, reload } = useFoodCatalog();
+  const theme = useTheme();
+  const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
+  const votes = useVoteCounts();
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const needle = query.trim().toLowerCase();
+  const filtering = !!needle || !!categoryId;
+  const matches = foodTypes.filter(
+    (t) => (!categoryId || t.category_id === categoryId) && (!needle || t.name.toLowerCase().includes(needle)),
+  );
+  const voted = byVotes(foodTypes, votes);
+  const picks = voted.slice(0, PICKS);
+  const alsoVoted = voted.slice(PICKS, PICKS + ALSO_VOTED);
+
+  const donate = (foodType: FoodType) => router.push({ pathname: '/donation/new', params: { foodTypeId: foodType.id } });
 
   return (
     <TabScreen>
-      <ScreenHeader title="What type of food are you donating?" subtitle="Search or tap a food type to start." />
-      <View style={styles.picker}>
-        <FoodTypePicker
-          foodTypes={foodTypes}
-          loading={loading}
-          error={error}
-          onRetry={reload}
-          contentStyle={styles.pickerContent}
-          onSelect={(foodType) => router.push({ pathname: '/donation/new', params: { foodTypeId: foodType.id } })}
-        />
-      </View>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <ThemedText type="title">Donation</ThemedText>
+          <ThemedText style={styles.question}>What should go in the fridge next?</ThemedText>
+          <ThemedText style={styles.subtitle}>
+            See what students are requesting most, or share any sealed item you have.
+          </ThemedText>
+        </View>
+
+        <SearchField value={query} onChangeText={setQuery} />
+        <CategoryChips categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
+
+        {foodTypes.length === 0 ? (
+          <CatalogState loading={loading} error={error} empty={!loading && !error} onRetry={reload} />
+        ) : filtering ? (
+          matches.length > 0 ? (
+            <FoodTypeGrid foodTypes={matches} onSelect={donate} />
+          ) : (
+            <ThemedText themeColor="textSecondary" style={styles.center}>
+              No food types match your search.
+            </ThemedText>
+          )
+        ) : picks.length === 0 ? (
+          <View style={styles.section}>
+            <ThemedText style={styles.sectionTitle}>All food types</ThemedText>
+            <FoodTypeGrid foodTypes={foodTypes} onSelect={donate} />
+          </View>
+        ) : (
+          <>
+            <View style={styles.section}>
+              <ThemedText style={styles.sectionTitle}>Student Picks</ThemedText>
+              <FoodTypeGrid foodTypes={picks} votes={votes} onSelect={donate} />
+            </View>
+            {alsoVoted.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <ThemedText style={styles.sectionTitle}>Students Also Voted For</ThemedText>
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel="View more voted food types"
+                    onPress={() => router.push('/donate/voted')}
+                    hitSlop={8}
+                    style={styles.viewMore}>
+                    <ThemedText themeColor="primaryText" style={styles.viewMoreText}>
+                      View more
+                    </ThemedText>
+                    <Feather name="arrow-right" size={18} color={theme.primaryText} />
+                  </Pressable>
+                </View>
+                <FoodTypeGrid foodTypes={alsoVoted} votes={votes} onSelect={donate} />
+              </View>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+      <FloatingMascot />
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  picker: {
-    flex: 1,
-    paddingTop: Spacing.one,
+  content: {
+    gap: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: MASCOT_CLEARANCE,
   },
-  pickerContent: {
-    paddingBottom: Spacing.four + NavBumpOverhang,
+  header: {
+    gap: Spacing.two,
+  },
+  question: {
+    fontFamily: BrandFonts.medium,
+    fontSize: 22,
+    lineHeight: 30,
+  },
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  section: {
+    gap: Spacing.three,
+    paddingTop: Spacing.two,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  sectionTitle: {
+    flexShrink: 1,
+    fontFamily: BrandFonts.semiBold,
+    fontSize: 22,
+    lineHeight: 30,
+  },
+  viewMore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  viewMoreText: {
+    fontFamily: BrandFonts.medium,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  center: {
+    textAlign: 'center',
+    paddingVertical: Spacing.four,
   },
 });

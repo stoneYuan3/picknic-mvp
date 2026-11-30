@@ -14,17 +14,24 @@ type FoodTypeTileProps = {
   selected?: boolean; // donate flow: the chosen food type
   voted?: boolean; // Vote page: today's pick (yellow check badge, vote-voted.png)
   dimmed?: boolean; // Vote page: the other types once today's vote is in
+  votes?: number; // Donation tab: "N votes" pill (donation-page.png)
 };
 
 // Square Vote-grid tile: food photo filling the tile, name bottom-left
-export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed }: FoodTypeTileProps) {
+export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes }: FoodTypeTileProps) {
   const theme = useTheme();
   const uri = foodPhotoUrl(foodType.photo_path);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={voted ? `${foodType.name}, your pick today` : foodType.name}
+      accessibilityLabel={
+        voted
+          ? `${foodType.name}, your pick today`
+          : votes !== undefined
+            ? `${foodType.name}, ${votes} ${votes === 1 ? 'vote' : 'votes'}`
+            : foodType.name
+      }
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
       style={({ pressed }) => [
@@ -44,6 +51,13 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed }: Foo
       ) : null}
       {/* RN has no reliable greyscale filter on iOS, so the mockup's greyed-out tiles are a cream wash instead */}
       {dimmed ? <View pointerEvents="none" style={[styles.dim, { backgroundColor: theme.background }]} /> : null}
+      {votes !== undefined && !voted ? (
+        <View style={[styles.votes, { backgroundColor: theme.accent }]}>
+          <ThemedText style={[styles.votesText, { color: theme.navActive }]}>
+            {votes} {votes === 1 ? 'vote' : 'votes'}
+          </ThemedText>
+        </View>
+      ) : null}
       {voted ? (
         <View style={[styles.voted, { backgroundColor: theme.accent, borderColor: theme.navActive }]}>
           <Feather name="check" size={18} color={theme.navActive} />
@@ -75,6 +89,19 @@ const styles = StyleSheet.create({
   dim: {
     ...StyleSheet.absoluteFill,
     opacity: 0.55,
+  },
+  votes: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  votesText: {
+    fontFamily: BrandFonts.semiBold,
+    fontSize: 12,
+    lineHeight: 18,
   },
   voted: {
     position: 'absolute',

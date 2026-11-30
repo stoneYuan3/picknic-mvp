@@ -16,6 +16,9 @@ export type DonationDraft = {
   // Legacy: the step flow no longer asks for a barcode. Drafts saved earlier still upload theirs
   barcode?: string;
   photos: DraftPhoto[];
+  // "Is the item sealed?" on Item Details. Only a confirmation (No blocks the flow), never sent to the server;
+  // undefined until answered, so drafts saved before the question existed ask again
+  sealed?: boolean;
   createdAt?: number; // orders the items of a sitting; optional so older drafts still load
   // Set when a queued upload was rejected and the draft reopened (spec §8.3)
   serverError: { field: 'foodType' | null; message: string } | null;
