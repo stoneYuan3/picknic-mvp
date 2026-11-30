@@ -1,5 +1,6 @@
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { AuthScreen } from '@/components/auth/auth-screen';
 import { ThemedText } from '@/components/themed-text';
@@ -63,6 +64,11 @@ export default function SignInScreen() {
         textContentType="password"
         onSubmitEditing={handleSignIn}
       />
+      <Link href={{ pathname: '/forgot-password', params: { email: email.trim().toLowerCase() } }} style={styles.forgot}>
+        <ThemedText type="smallBold" themeColor="primaryText">
+          Forgot password?
+        </ThemedText>
+      </Link>
       <Button title="Log in" loading={loading} onPress={handleSignIn} />
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -76,3 +82,9 @@ export default function SignInScreen() {
     </AuthScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  forgot: {
+    alignSelf: 'flex-end',
+  },
+});

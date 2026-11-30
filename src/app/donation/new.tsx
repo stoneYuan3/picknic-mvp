@@ -6,17 +6,19 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DonationReview } from '@/components/donate/donation-review';
-import { FoodTypePicker } from '@/components/donate/food-type-picker';
+import { EditStepModal } from '@/components/donate/edit-step-modal';
 import { ItemDetailsStep } from '@/components/donate/item-details-step';
+import { LabelPhotosStep } from '@/components/donate/label-photos-step';
 import { PhotoStep } from '@/components/donate/photo-step';
+import { ShareAnotherButton } from '@/components/donate/share-another-button';
 import { StepProgress } from '@/components/donate/step-progress';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
-import { isEmptyDraft, PHOTO_STEP_KIND, photoOf, STEP_COPY, STEPS, withPhoto, type Step } from '@/lib/donations/steps';
+import { isEmptyDraft, photoOf, STEP_COPY, STEPS, withPhoto, type PhotoStepKind, type Step } from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 import { enqueueDrafts } from '@/lib/donations/upload-queue';
 import { firstIncompleteStep, stepErrors, type FieldErrors } from '@/lib/donations/validate';
@@ -42,31 +44,36 @@ const byCreation = (a: DonationDraft, b: DonationDraft) => (a.createdAt ?? a.upd
 type Position = { kind: 'step'; index: number; step: Step } | { kind: 'review' };
 type Phase = { kind: 'loading' } | { kind: 'prompt'; existing: DonationDraft[] } | { kind: 'flow' };
 
-// Where to pick up a sitting: the first missing step of the first unfinished item, else the review page
-function resumePosition(items: DonationDraft[]): Position {
+// Where to pick up a sitting: the first unfinished item (asking for its food type first if it has none), else
+// the review page
+function resumePosition(items: DonationDraft[]): { at: Position; pickTypeFor: string | null } {
   for (const [index, item] of items.entries()) {
-    const step = firstIncompleteStep(item);
-    if (step) return { kind: 'step', index, step };
+    const missing = firstIncompleteStep(item);
+    if (missing === 'foodType') return { at: { kind: 'step', index, step: 1 }, pickTypeFor: item.id };
+    if (missing) return { at: { kind: 'step', index, step: missing }, pickTypeFor: null };
   }
-  return { kind: 'review' };
+  return { at: { kind: 'review' }, pickTypeFor: null };
 }
 
-// Step-by-step donate flow: 5 steps per item, "Add Another Item" for more, then one review page for the sitting.
-// Every item is a local draft saved on each change, so the whole flow works offline and survives closing.
-// Opened from the Donate tab (food type chosen, starts at step 2), the Fridge feed (step 1), or a rejected
-// upload reopened from Profile (draftId: straight to the review page).
+// Donate flow (UI overhaul step 3): 3 steps per item (photo of the item, both label photos, details), "Share
+// Another Item" for more, then one review page for the sitting. The food type is picked on the Donation tab;
+// an item without one gets the picker in a modal. Every item is a local draft saved on each change, so the
+// whole flow works offline and survives closing. Opened from the Donation tab (foodTypeId) or a rejected upload
+// reopened from Profile (draftId: straight to the review page).
 export default function NewDonationScreen() {
   const { foodTypeId, draftId } = useLocalSearchParams<{ foodTypeId?: string; draftId?: string }>();
   const theme = useTheme();
-  const { foodTypes, loading: catalogLoading, error: catalogError, reload } = useFoodCatalog();
+  const { foodTypes, categories } = useFoodCatalog();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
   const [items, setItems] = useState<DonationDraft[]>([]);
   const [position, setPosition] = useState<Position>({ kind: 'review' });
+  const [pickTypeFor, setPickTypeFor] = useState<string | null>(null); // draft id whose food type is being picked
+  const typePicked = useRef(false); // the picker's onSave ran before its onClose
   const [showErrors, setShowErrors] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  // The label check model loads while the donor is on steps 1–2, so it's warm by the Nutrition Facts step
+  // The label check model loads while the donor is on step 1, so it's warm by the label photos
   useEffect(() => {
     preloadLabelModel();
   }, []);
@@ -91,9 +98,10 @@ export default function NewDonationScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftId, foodTypeId]);
 
-  function begin(next: DonationDraft[], at: Position) {
+  function begin(next: DonationDraft[], at: Position, pickFor: string | null = null) {
     setItems(next);
     setPosition(at);
+    setPickTypeFor(pickFor);
     setShowErrors(false);
     setPhase({ kind: 'flow' });
   }
@@ -101,7 +109,12 @@ export default function NewDonationScreen() {
   function startFresh() {
     const draft = createDraft(foodTypeId ?? null);
     void putDraft(draft);
-    begin([draft], { kind: 'step', index: 0, step: draft.foodTypeId ? 2 : 1 });
+    begin([draft], { kind: 'step', index: 0, step: 1 }, draft.foodTypeId ? null : draft.id);
+  }
+
+  function resume(existing: DonationDraft[]) {
+    const { at, pickTypeFor: pickFor } = resumePosition(existing);
+    begin(existing, at, pickFor);
   }
 
   async function startOver(existing: DonationDraft[]) {
@@ -157,20 +170,36 @@ export default function NewDonationScreen() {
 
   function next() {
     if (position.kind !== 'step' || !stepComplete()) return;
-    goTo(position.step < 5 ? { ...position, step: (position.step + 1) as Step } : { kind: 'review' });
+    goTo(position.step < 3 ? { ...position, step: (position.step + 1) as Step } : { kind: 'review' });
   }
 
+  // "Share Another Item": a new item in this sitting, starting with its food type
   function addAnother() {
     if (position.kind !== 'step' || !stepComplete()) return;
     const draft = createDraft(null);
     void putDraft(draft);
     setItems((list) => [...list, draft]);
     goTo({ kind: 'step', index: items.length, step: 1 });
+    setPickTypeFor(draft.id);
   }
 
-  async function back() {
+  // Step 1 of a later item that's still empty: drop it and return to the previous item's details
+  function dropEmptyLaterItem(index: number) {
+    const item = items[index];
+    if (item && isEmptyDraft(item)) {
+      setItems((list) => list.filter((d) => d.id !== item.id));
+      void discardDraft(item);
+    }
+    goTo({ kind: 'step', index: index - 1, step: 3 });
+  }
+
+  function back() {
+    if (phase.kind !== 'flow') {
+      leave();
+      return;
+    }
     if (position.kind === 'review') {
-      goTo({ kind: 'step', index: items.length - 1, step: 5 });
+      goTo({ kind: 'step', index: items.length - 1, step: 3 });
       return;
     }
     if (position.step > 1) {
@@ -181,16 +210,23 @@ export default function NewDonationScreen() {
       leave(); // drafts stay saved for next time
       return;
     }
-    // Step 1 of a later item: drop it if nothing was entered, then return to the previous item's details
-    const item = items[position.index];
-    if (isEmptyDraft(item)) {
-      setItems((list) => list.filter((d) => d.id !== item.id));
-      void discardDraft(item);
-    }
-    goTo({ kind: 'step', index: position.index - 1, step: 5 });
+    dropEmptyLaterItem(position.index);
   }
 
-  function capturePhoto(kind: NonNullable<(typeof PHOTO_STEP_KIND)[Step]>, ref: string) {
+  // The food type picker closed without a pick: an empty item has nothing to keep, so step back out of it
+  function typePickCancelled(id: string) {
+    const index = items.findIndex((d) => d.id === id);
+    const item = items[index];
+    if (!item || !isEmptyDraft(item)) return; // has photos or details: keep it; the review page asks again
+    if (index === 0) {
+      void discardDraft(item);
+      leave();
+    } else {
+      dropEmptyLaterItem(index);
+    }
+  }
+
+  function capturePhoto(kind: PhotoStepKind, ref: string) {
     if (!current) return;
     const { draft, removed } = withPhoto(current, kind, ref);
     removed.forEach((old) => void deletePhoto(old));
@@ -211,28 +247,38 @@ export default function NewDonationScreen() {
     saveTimers.current.clear();
     await enqueueDrafts(items);
     setSubmitting(false);
-    router.dismissTo('/profile'); // shows them under "Pending uploads" until each upload succeeds
+    // "Donation Submitted"; replace, so Back can't return to a review that's already been sent. Uploads carry on
+    // in the background (Profile -> Pending uploads).
+    const summary = items.map(({ foodTypeId, itemName, expiresOn }) => ({ foodTypeId, itemName, expiresOn }));
+    router.replace({ pathname: '/donation/success', params: { items: JSON.stringify(summary) } });
   }
 
   // ---------- render ----------
-  const kind = step ? PHOTO_STEP_KIND[step] : undefined;
   const copy = step ? STEP_COPY[step] : null;
+  const pickingDraft = pickTypeFor ? items.find((d) => d.id === pickTypeFor) : undefined;
+  const continueTitle = step === 1 && current && photoOf(current, 'food') ? 'Use This Photo' : 'Continue';
 
   return (
     <ThemedView style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
-            <ThemedText type="subtitle">Donate Item</ThemedText>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close (your items are saved)"
-              onPress={leave}
-              style={styles.close}>
-              <Feather name="x" size={24} color={theme.text} />
+              accessibilityLabel="Back (your items are saved)"
+              onPress={back}
+              hitSlop={8}
+              style={styles.headerSide}>
+              <Feather name="chevron-left" size={24} color={theme.text} />
+              <ThemedText style={styles.backLabel}>Back</ThemedText>
             </Pressable>
+            <ThemedText style={styles.headerTitle}>Donate Item</ThemedText>
+            <View style={styles.headerSide} />
           </View>
-          {phase.kind === 'flow' && step ? <StepProgress count={STEPS.length} current={step} /> : null}
+          {/* The review is the 4th dash (Donation – Review mockup) */}
+          {phase.kind === 'flow' ? (
+            <StepProgress count={STEPS.length + 1} current={step ?? STEPS.length + 1} />
+          ) : null}
         </View>
 
         {phase.kind === 'loading' ? <ActivityIndicator color={theme.primary} style={styles.loading} /> : null}
@@ -246,7 +292,7 @@ export default function NewDonationScreen() {
               {phase.existing.map((d) => d.itemName.trim() || 'Untitled item').join(', ')} · last edited{' '}
               {new Date(Math.max(...phase.existing.map((d) => d.updatedAt))).toLocaleString()}
             </ThemedText>
-            <Button title="Continue" onPress={() => begin(phase.existing, resumePosition(phase.existing))} />
+            <Button title="Continue" onPress={() => resume(phase.existing)} />
             <Button title="Start over" variant="secondary" onPress={() => startOver(phase.existing)} />
           </View>
         ) : null}
@@ -255,9 +301,9 @@ export default function NewDonationScreen() {
           <DonationReview
             items={items}
             foodTypes={foodTypes}
+            categories={categories}
             onChange={updateItem}
             onRemove={removeItem}
-            onBack={back}
             onConfirm={confirm}
             submitting={submitting}
           />
@@ -265,79 +311,79 @@ export default function NewDonationScreen() {
 
         {phase.kind === 'flow' && current && step && copy ? (
           <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <View style={styles.stepHeading}>
-              <ThemedText type="subtitle">{copy.title}</ThemedText>
-              {copy.helper ? <ThemedText themeColor="textSecondary">{copy.helper}</ThemedText> : null}
+            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+              {step !== 2 ? (
+                <View style={styles.stepHeading}>
+                  <ThemedText style={styles.stepTitle}>{copy.title}</ThemedText>
+                  {copy.helper ? <ThemedText style={styles.stepHelper}>{copy.helper}</ThemedText> : null}
+                </View>
+              ) : null}
               {items.length > 1 ? (
-                <ThemedText type="small" themeColor="textSecondary">
+                <ThemedText type="small" themeColor="textSecondary" style={styles.itemCount}>
                   Item {position.kind === 'step' ? position.index + 1 : ''} of {items.length}
                 </ThemedText>
               ) : null}
-            </View>
 
-            {step === 1 ? (
-              <View style={[styles.body, styles.fill]}>
-                <FoodTypePicker
-                  foodTypes={foodTypes}
-                  selectedId={current.foodTypeId}
-                  loading={catalogLoading}
-                  error={catalogError}
-                  onRetry={reload}
-                  onSelect={(foodType) => {
-                    updateItem({
-                      ...current,
-                      foodTypeId: foodType.id,
-                      serverError: current.serverError?.field === 'foodType' ? null : current.serverError,
-                    });
-                    goTo({ kind: 'step', index: position.kind === 'step' ? position.index : 0, step: 2 });
-                  }}
+              {step === 1 ? (
+                <PhotoStep
+                  key={`${current.id}-food`}
+                  kind="food"
+                  photoRef={photoOf(current, 'food')}
+                  onCapture={(ref) => capturePhoto('food', ref)}
+                  error={errors.foodPhoto}
                 />
-                {errors.foodType ? (
-                  <ThemedText type="small" themeColor="danger">
-                    {errors.foodType}
-                  </ThemedText>
-                ) : null}
-              </View>
-            ) : (
-              <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-                {kind ? (
-                  <PhotoStep
-                    key={`${current.id}-${kind}`}
-                    kind={kind}
-                    photoRef={photoOf(current, kind)}
-                    onCapture={(ref) => capturePhoto(kind, ref)}
-                    error={errors.foodPhoto ?? errors.nutritionPhoto ?? errors.ingredientsPhoto}
-                  />
-                ) : (
-                  <ItemDetailsStep
-                    draft={current}
-                    foodType={foodTypes.find((t) => t.id === current.foodTypeId)}
-                    errors={errors}
-                    onChange={(patch) => updateItem({ ...current, ...patch })}
-                  />
-                )}
-              </ScrollView>
-            )}
+              ) : step === 2 ? (
+                <LabelPhotosStep
+                  key={`${current.id}-labels`}
+                  photoRefs={{
+                    nutrition_label: photoOf(current, 'nutrition_label'),
+                    ingredients: photoOf(current, 'ingredients'),
+                  }}
+                  onCapture={capturePhoto}
+                  errors={{ nutrition_label: errors.nutritionPhoto, ingredients: errors.ingredientsPhoto }}
+                />
+              ) : (
+                <ItemDetailsStep
+                  draft={current}
+                  foodType={foodTypes.find((t) => t.id === current.foodTypeId)}
+                  errors={errors}
+                  onChange={(patch) => updateItem({ ...current, ...patch })}
+                />
+              )}
+            </ScrollView>
 
-            <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.line }]}>
+            <View style={styles.footer}>
               <View style={styles.footerInner}>
-                <View style={styles.footerRow}>
-                  <View style={styles.footerButton}>
-                    <Button title="Back" variant="secondary" onPress={back} />
-                  </View>
-                  <View style={styles.footerButton}>
-                    <Button title="Continue" onPress={next} />
-                  </View>
-                </View>
-                {step === 5 ? <Button title="Add Another Item" variant="secondary" onPress={addAnother} /> : null}
+                {step === 3 ? <ShareAnotherButton onPress={addAnother} /> : null}
+                <Button title={continueTitle} onPress={next} />
               </View>
             </View>
           </KeyboardAvoidingView>
+        ) : null}
+
+        {pickingDraft ? (
+          <EditStepModal
+            target="foodType"
+            title="What type of food is this?"
+            draft={pickingDraft}
+            foodTypes={foodTypes}
+            onSave={(next) => {
+              typePicked.current = true;
+              updateItem(next);
+            }}
+            onClose={() => {
+              if (!typePicked.current) typePickCancelled(pickingDraft.id);
+              typePicked.current = false;
+              setPickTypeFor(null);
+            }}
+          />
         ) : null}
       </SafeAreaView>
     </ThemedView>
   );
 }
+
+const HEADER_SIDE = 88; // the Back button's width, mirrored on the right so the title stays centred
 
 const styles = StyleSheet.create({
   fill: {
@@ -347,7 +393,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    gap: Spacing.two,
+    gap: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.three,
@@ -355,13 +401,24 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    minHeight: 44,
   },
-  close: {
-    width: 44,
-    height: 44,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
+  headerSide: {
+    width: HEADER_SIDE,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  backLabel: {
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontFamily: BrandFonts.semiBold,
+    fontSize: 20,
+    lineHeight: 28,
   },
   loading: {
     marginTop: Spacing.five,
@@ -374,23 +431,31 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.four,
     gap: Spacing.three,
   },
-  stepHeading: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    gap: Spacing.one,
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.three,
-  },
   body: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
+    gap: Spacing.three,
     paddingHorizontal: Spacing.three,
+    paddingTop: Spacing.two,
     paddingBottom: Spacing.four,
   },
+  stepHeading: {
+    gap: Spacing.two,
+  },
+  stepTitle: {
+    fontFamily: BrandFonts.bold,
+    fontSize: 26,
+    lineHeight: 34,
+  },
+  stepHelper: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  itemCount: {
+    marginTop: -Spacing.two,
+  },
   footer: {
-    borderTopWidth: 1,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + Spacing.one,
   },
@@ -398,13 +463,6 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    gap: Spacing.two,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  footerButton: {
-    flex: 1,
+    gap: Spacing.three,
   },
 });

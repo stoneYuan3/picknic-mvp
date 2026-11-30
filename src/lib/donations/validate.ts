@@ -1,17 +1,23 @@
-// Per-step checks for the donate flow. Continue on a step needs that step's fields; Confirm needs every step.
+// Per-step checks for the donate flow. Continue on a step needs that step's fields; Confirm needs every step,
+// plus a food type (picked before the flow, so it belongs to no step).
 import { isBeforeCampusToday } from '@/lib/campus-date';
 import type { Step } from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 
-export type FieldKey = 'foodType' | 'foodPhoto' | 'nutritionPhoto' | 'ingredientsPhoto' | 'itemName' | 'expiresOn';
+export type FieldKey =
+  | 'foodType'
+  | 'foodPhoto'
+  | 'nutritionPhoto'
+  | 'ingredientsPhoto'
+  | 'itemName'
+  | 'expiresOn'
+  | 'sealed';
 export type FieldErrors = Partial<Record<FieldKey, string>>;
 
 export const STEP_FIELDS: Record<Step, FieldKey[]> = {
-  1: ['foodType'],
-  2: ['foodPhoto'],
-  3: ['nutritionPhoto'],
-  4: ['ingredientsPhoto'],
-  5: ['itemName', 'expiresOn'],
+  1: ['foodPhoto'],
+  2: ['nutritionPhoto', 'ingredientsPhoto'],
+  3: ['itemName', 'expiresOn', 'sealed'],
 };
 
 const hasPhoto = (draft: DonationDraft, kind: string) => draft.photos.some((p) => p.kind === kind);
@@ -32,6 +38,10 @@ export function validateDraft(draft: DonationDraft): FieldErrors {
   if (!draft.expiresOn) errors.expiresOn = 'Choose the best-before date.';
   else if (isBeforeCampusToday(draft.expiresOn)) errors.expiresOn = 'This date has passed. Use today or later.';
 
+  // A confirmation, not data: only sealed packages are accepted (donation notes)
+  if (draft.sealed === undefined) errors.sealed = 'Confirm the item is sealed.';
+  else if (!draft.sealed) errors.sealed = 'Only sealed, unopened items can be donated.';
+
   return errors;
 }
 
@@ -42,10 +52,12 @@ export function stepErrors(draft: DonationDraft, step: Step): FieldErrors {
   return errors;
 }
 
-// The first step still missing something, or null when the item is ready to submit
-export function firstIncompleteStep(draft: DonationDraft): Step | null {
+// What the item still needs: 'foodType' first (picked in a modal), then the first incomplete step, or null when
+// it's ready to submit
+export function firstIncompleteStep(draft: DonationDraft): 'foodType' | Step | null {
   const all = validateDraft(draft);
-  for (const step of [1, 2, 3, 4, 5] as Step[]) {
+  if (all.foodType) return 'foodType';
+  for (const step of [1, 2, 3] as Step[]) {
     if (STEP_FIELDS[step].some((key) => all[key])) return step;
   }
   return null;

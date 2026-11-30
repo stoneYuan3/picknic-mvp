@@ -1,48 +1,53 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { Image } from 'expo-image';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { EditStepModal } from '@/components/donate/edit-step-modal';
-import { ItemDetailsFields } from '@/components/donate/item-details-step';
+import { DateEditModal } from '@/components/donate/date-edit-modal';
+import { DonationCard } from '@/components/donate/donation-card';
+import { EditStepModal, type EditTarget } from '@/components/donate/edit-step-modal';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
-import type { FoodType } from '@/hooks/use-food-catalog';
+import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import type { FoodCategory, FoodType } from '@/hooks/use-food-catalog';
 import { useStoredPhoto } from '@/hooks/use-stored-photo';
 import { useTheme } from '@/hooks/use-theme';
-import { photoOf, type PhotoStepKind, type Step } from '@/lib/donations/steps';
+import { photoOf, type PhotoStepKind } from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 import { firstIncompleteStep, validateDraft, type FieldErrors } from '@/lib/donations/validate';
-import { foodPhotoUrl } from '@/lib/food-photos';
 
 type DonationReviewProps = {
   items: DonationDraft[];
   foodTypes: FoodType[];
+  categories: FoodCategory[];
   onChange: (next: DonationDraft) => void;
   onRemove: (id: string) => void;
-  onBack: () => void;
   onConfirm: () => void;
   submitting: boolean;
 };
 
-const GALLERY: { kind: PhotoStepKind; step: Step; label: string }[] = [
-  { kind: 'food', step: 2, label: 'Item' },
-  { kind: 'nutrition_label', step: 3, label: 'Nutrition' },
-  { kind: 'ingredients', step: 4, label: 'Ingredients' },
+const GALLERY: { kind: PhotoStepKind; target: EditTarget; label: string }[] = [
+  { kind: 'food', target: 1, label: 'Item' },
+  { kind: 'nutrition_label', target: 2, label: 'Nutrition' },
+  { kind: 'ingredients', target: 2, label: 'Ingredients' },
 ];
 
-// Confirmation page: every item of this sitting. Steps 1–4 reopen in a modal; title and date edit in place.
-export function DonationReview({ items, foodTypes, onChange, onRemove, onBack, onConfirm, submitting }: DonationReviewProps) {
+type Editing = { id: string; target: EditTarget | 'date' };
+
+// Review page (Donation – Review (Step 3).png): one card per item of this sitting. Category and Best before are
+// edited in popups, the photos keep their retake popup; Title and Package aren't editable here (Back to Item
+// Details changes them). "Share donation" needs the safety confirmation ticked and every item complete.
+export function DonationReview({ items, foodTypes, categories, onChange, onRemove, onConfirm, submitting }: DonationReviewProps) {
   const theme = useTheme();
   const [showErrors, setShowErrors] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; step: Step } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [editing, setEditing] = useState<Editing | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const positions = useRef<Record<string, number>>({});
 
   const editingDraft = editing ? items.find((item) => item.id === editing.id) : undefined;
 
-  function confirm() {
+  function share() {
     const incomplete = items.find((item) => firstIncompleteStep(item) !== null);
     if (incomplete) {
       setShowErrors(true);
@@ -54,14 +59,12 @@ export function DonationReview({ items, foodTypes, onChange, onRemove, onBack, o
   }
 
   return (
-    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <View style={styles.fill}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll}>
         <View style={styles.column}>
           <View style={styles.heading}>
-            <ThemedText type="subtitle">Review your donation</ThemedText>
-            <ThemedText themeColor="textSecondary">
-              Check each item, then confirm. Tap a photo or the food type to change it.
-            </ThemedText>
+            <ThemedText style={styles.title}>Review your donation</ThemedText>
+            <ThemedText style={styles.subtitle}>One last look before it goes to the fridge.</ThemedText>
           </View>
 
           {items.map((item, index) => (
@@ -70,42 +73,65 @@ export function DonationReview({ items, foodTypes, onChange, onRemove, onBack, o
               onLayout={(e) => {
                 positions.current[item.id] = e.nativeEvent.layout.y;
               }}>
-              <ItemCard
+              <ReviewCard
                 draft={item}
                 number={index + 1}
-                foodType={foodTypes.find((t) => t.id === item.foodTypeId)}
+                count={items.length}
+                foodTypes={foodTypes}
+                categories={categories}
                 errors={showErrors ? validateDraft(item) : {}}
-                canRemove={items.length > 1}
-                onEdit={(step) => setEditing({ id: item.id, step })}
-                onChange={(patch) => onChange({ ...item, ...patch })}
+                onEdit={(target) => setEditing({ id: item.id, target })}
                 onRemove={() => confirmRemove(item, () => onRemove(item.id))}
               />
             </View>
           ))}
+
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: confirmed }}
+            onPress={() => setConfirmed((v) => !v)}
+            style={styles.confirmRow}>
+            <View
+              style={[
+                styles.checkbox,
+                { borderColor: theme.primary, backgroundColor: confirmed ? theme.primary : theme.surface },
+              ]}>
+              {confirmed ? <Feather name="check" size={18} color={theme.onPrimary} /> : null}
+            </View>
+            <ThemedText style={styles.confirmText} themeColor="textSecondary">
+              I confirm this food is safe to eat and within its best-before date.
+            </ThemedText>
+          </Pressable>
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { backgroundColor: theme.surface, borderTopColor: theme.line }]}>
-        <View style={styles.footerRow}>
-          <View style={styles.footerButton}>
-            <Button title="Back" variant="secondary" disabled={submitting} onPress={onBack} />
-          </View>
-          <View style={styles.footerButton}>
-            <Button title={items.length > 1 ? `Confirm ${items.length} items` : 'Confirm'} loading={submitting} onPress={confirm} />
-          </View>
+      <View style={styles.footer}>
+        <View style={styles.footerInner}>
+          <Button
+            title={items.length > 1 ? `Share ${items.length} donations` : 'Share donation'}
+            loading={submitting}
+            disabled={!confirmed}
+            onPress={share}
+          />
         </View>
       </View>
 
-      {editing && editingDraft ? (
+      {editing && editingDraft && editing.target === 'date' ? (
+        <DateEditModal
+          value={editingDraft.expiresOn}
+          onSave={(expiresOn) => onChange({ ...editingDraft, expiresOn })}
+          onClose={() => setEditing(null)}
+        />
+      ) : editing && editingDraft && editing.target !== 'date' ? (
         <EditStepModal
-          step={editing.step}
+          target={editing.target}
           draft={editingDraft}
           foodTypes={foodTypes}
           onSave={onChange}
           onClose={() => setEditing(null)}
         />
       ) : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -123,90 +149,87 @@ function confirmRemove(item: DonationDraft, remove: () => void) {
   ]);
 }
 
-type ItemCardProps = {
+type ReviewCardProps = {
   draft: DonationDraft;
   number: number;
-  foodType: FoodType | undefined;
+  count: number;
+  foodTypes: FoodType[];
+  categories: FoodCategory[];
   errors: FieldErrors;
-  canRemove: boolean;
-  onEdit: (step: Step) => void;
-  onChange: (patch: Partial<DonationDraft>) => void;
+  onEdit: (target: EditTarget | 'date') => void;
   onRemove: () => void;
 };
 
-function ItemCard({ draft, number, foodType, errors, canRemove, onEdit, onChange, onRemove }: ItemCardProps) {
+function ReviewCard({ draft, number, count, foodTypes, categories, errors, onEdit, onRemove }: ReviewCardProps) {
   const theme = useTheme();
-  const typeUri = foodPhotoUrl(foodType?.photo_path ?? null);
+  const foodType = foodTypes.find((t) => t.id === draft.foodTypeId);
+  const category = categories.find((c) => c.id === foodType?.category_id);
+  const itemPhoto = useStoredPhoto(photoOf(draft, 'food'));
   const photoErrors = [errors.foodPhoto, errors.nutritionPhoto, errors.ingredientsPhoto].filter(Boolean);
+  const rejected = draft.serverError && draft.serverError.field === null ? draft.serverError.message : null;
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-      <View style={styles.cardHeader}>
-        <ThemedText type="smallBold" themeColor="textSecondary">
-          Item {number}
-        </ThemedText>
-        {canRemove ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Remove item ${number}`} onPress={onRemove} hitSlop={8}>
-            <ThemedText type="smallBold" themeColor="danger">
-              Remove
+    <DonationCard
+      foodTypeName={foodType?.name}
+      category={category?.name}
+      itemName={draft.itemName}
+      expiresOn={draft.expiresOn}
+      sealed={draft.sealed}
+      thumbUri={itemPhoto}
+      onEditCategory={() => onEdit('foodType')}
+      onEditDate={() => onEdit('date')}
+      errors={{
+        category: errors.foodType,
+        title: errors.itemName ? `${errors.itemName} Go Back to Item Details to change it.` : undefined,
+        date: errors.expiresOn,
+        package: errors.sealed ? 'Go Back to Item Details to confirm the item is sealed.' : undefined,
+      }}
+      top={
+        count > 1 || rejected ? (
+          <View style={styles.cardTop}>
+            {count > 1 ? (
+              <View style={styles.cardTopRow}>
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  Item {number}
+                </ThemedText>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Remove item ${number}`} onPress={onRemove} hitSlop={8}>
+                  <ThemedText type="smallBold" themeColor="danger">
+                    Remove
+                  </ThemedText>
+                </Pressable>
+              </View>
+            ) : null}
+            {rejected ? (
+              <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText type="small" themeColor="danger">
+                  {rejected}
+                </ThemedText>
+              </View>
+            ) : null}
+          </View>
+        ) : undefined
+      }
+      gallery={
+        <View style={styles.galleryBlock}>
+          <View style={styles.gallery}>
+            {GALLERY.map(({ kind, target, label }) => (
+              <GalleryPhoto
+                key={kind}
+                photoRef={photoOf(draft, kind)}
+                label={label}
+                missing={!!errors[kind === 'food' ? 'foodPhoto' : kind === 'nutrition_label' ? 'nutritionPhoto' : 'ingredientsPhoto']}
+                onPress={() => onEdit(target)}
+              />
+            ))}
+          </View>
+          {photoErrors.length ? (
+            <ThemedText type="small" themeColor="danger">
+              {photoErrors.join(' ')}
             </ThemedText>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {draft.serverError && draft.serverError.field === null ? (
-        <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="small" themeColor="danger">
-            {draft.serverError.message}
-          </ThemedText>
+          ) : null}
         </View>
-      ) : null}
-
-      <View style={styles.gallery}>
-        {GALLERY.map(({ kind, step, label }) => (
-          <GalleryPhoto
-            key={kind}
-            photoRef={photoOf(draft, kind)}
-            label={label}
-            missing={!!errors[kind === 'food' ? 'foodPhoto' : kind === 'nutrition_label' ? 'nutritionPhoto' : 'ingredientsPhoto']}
-            onPress={() => onEdit(step)}
-          />
-        ))}
-      </View>
-      {photoErrors.length ? (
-        <ThemedText type="small" themeColor="danger">
-          {photoErrors.join(' ')}
-        </ThemedText>
-      ) : null}
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={foodType ? `Food type: ${foodType.name}. Change` : 'Choose a food type'}
-        onPress={() => onEdit(1)}
-        style={({ pressed }) => [
-          styles.typeRow,
-          { backgroundColor: theme.backgroundElement, borderColor: errors.foodType ? theme.danger : 'transparent' },
-          pressed && styles.pressed,
-        ]}>
-        <View style={[styles.typeThumb, { backgroundColor: theme.backgroundSelected }]}>
-          {typeUri ? <Image source={{ uri: typeUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-        </View>
-        <View style={styles.typeText}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Food type
-          </ThemedText>
-          <ThemedText type="smallBold">{foodType?.name ?? 'Choose a food type'}</ThemedText>
-        </View>
-        <Feather name="chevron-right" size={20} color={theme.textSecondary} />
-      </Pressable>
-      {errors.foodType ? (
-        <ThemedText type="small" themeColor="danger">
-          {errors.foodType}
-        </ThemedText>
-      ) : null}
-
-      <ItemDetailsFields draft={draft} errors={errors} onChange={onChange} />
-    </View>
+      }
+    />
   );
 }
 
@@ -250,19 +273,25 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    gap: Spacing.three,
+    gap: Spacing.four,
   },
   heading: {
-    gap: Spacing.one,
+    gap: Spacing.two,
     paddingTop: Spacing.two,
   },
-  card: {
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderWidth: 1,
-    borderRadius: 14,
+  title: {
+    fontFamily: BrandFonts.bold,
+    fontSize: 26,
+    lineHeight: 34,
   },
-  cardHeader: {
+  subtitle: {
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  cardTop: {
+    gap: Spacing.two,
+  },
+  cardTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -270,6 +299,9 @@ const styles = StyleSheet.create({
   banner: {
     padding: Spacing.three,
     borderRadius: 10,
+  },
+  galleryBlock: {
+    gap: Spacing.two,
   },
   gallery: {
     flexDirection: 'row',
@@ -290,40 +322,34 @@ const styles = StyleSheet.create({
   galleryLabel: {
     textAlign: 'center',
   },
-  typeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: Spacing.two + Spacing.one,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  typeThumb: {
-    width: 44,
-    height: 44,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  typeText: {
-    flex: 1,
-    gap: Spacing.half,
-  },
   pressed: {
     opacity: 0.7,
   },
+  confirmRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
+  },
+  checkbox: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmText: {
+    flex: 1,
+    fontSize: 15,
+    lineHeight: 22,
+  },
   footer: {
-    borderTopWidth: 1,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + Spacing.one,
   },
-  footerRow: {
+  footerInner: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  footerButton: {
-    flex: 1,
   },
 });

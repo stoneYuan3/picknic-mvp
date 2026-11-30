@@ -15,6 +15,9 @@ export type FoodType = {
   photo_path: string | null;
   category_id: string;
   is_official: boolean;
+  // Food type page details; optional because catalogs cached before voting don't have them
+  dietary?: 'plant_based' | 'contains_animal_product' | null;
+  donation_standard?: string;
 };
 
 export type Allergen = {
@@ -37,11 +40,14 @@ type CatalogState = Catalog & {
 const CACHE_KEY = 'catalog';
 
 // Categories, food types and allergens from Supabase (RLS: readable by any logged-in user).
-// Types come back sorted A–Z; switch the order to vote count once voting exists.
+// Types come back sorted A–Z, which is also the Vote page's order (voting notes).
 async function fetchCatalog(): Promise<Catalog | null> {
   const [categoriesRes, typesRes, allergensRes] = await Promise.all([
     supabase.from('food_category').select('id, name, require_nutritions').order('name'),
-    supabase.from('food_type').select('id, name, photo_path, category_id, is_official').order('name'),
+    supabase
+      .from('food_type')
+      .select('id, name, photo_path, category_id, is_official, dietary, donation_standard')
+      .order('name'),
     supabase.from('allergens').select('code, label, sort_order').order('sort_order'),
   ]);
   if (categoriesRes.error || typesRes.error || allergensRes.error) return null;

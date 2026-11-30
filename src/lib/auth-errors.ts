@@ -17,6 +17,8 @@ export function authErrorMessage(error: AuthError): string {
       return 'Too many attempts. Please wait a minute and try again.';
     case 'weak_password':
       return 'Please choose a stronger password.';
+    case 'same_password':
+      return 'Your new password must be different from the current one.';
     case 'email_address_invalid':
       return 'Please enter a valid email address.';
     default:

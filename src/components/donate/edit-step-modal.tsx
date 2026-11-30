@@ -3,66 +3,84 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FoodTypePicker } from '@/components/donate/food-type-picker';
+import { LabelPhotosStep } from '@/components/donate/label-photos-step';
 import { PhotoStep } from '@/components/donate/photo-step';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import type { FoodType } from '@/hooks/use-food-catalog';
-import { PHOTO_STEP_KIND, photoOf, STEP_COPY, withPhoto, type Step } from '@/lib/donations/steps';
+import {
+  photoOf,
+  STEP_COPY,
+  STEP_PHOTO_KINDS,
+  withPhoto,
+  type PhotoStepKind,
+} from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 import { deletePhoto } from '@/lib/local-db';
 
+export type EditTarget = 'foodType' | 1 | 2; // step 3 (details) is edited in place on the review page
+
 type EditStepModalProps = {
-  step: Step; // 1–4; step 5 is edited in place on the review page
+  target: EditTarget;
   draft: DonationDraft;
   foodTypes: FoodType[];
   onSave: (next: DonationDraft) => void;
   onClose: () => void;
+  title?: string; // food type mode: e.g. "What type of food is this?" when the item has none yet
 };
 
-// Review page: re-open one of steps 1–4 for an item. Mounted only while open, so it starts from the saved item.
-export function EditStepModal({ step, draft, foodTypes, onSave, onClose }: EditStepModalProps) {
-  const kind = PHOTO_STEP_KIND[step];
-  const original = kind ? photoOf(draft, kind) : null;
-  const [photoRef, setPhotoRef] = useState<string | null>(original);
-  const copy = STEP_COPY[step];
+type Photos = Partial<Record<PhotoStepKind, string | null>>;
 
-  // A photo taken here but not saved is thrown away
+// Re-open part of an item in a modal: its food type (also used when an item has none yet), the item photo, or
+// both label photos. Mounted only while open, so it starts from the saved item.
+export function EditStepModal({ target, draft, foodTypes, onSave, onClose, title }: EditStepModalProps) {
+  const kinds = target === 'foodType' ? [] : STEP_PHOTO_KINDS[target];
+  const original: Photos = Object.fromEntries(kinds.map((kind) => [kind, photoOf(draft, kind)]));
+  const [photos, setPhotos] = useState<Photos>(original);
+
+  const changed = kinds.filter((kind) => photos[kind] && photos[kind] !== original[kind]);
+
+  // Photos taken here but not saved are thrown away
   function cancel() {
-    if (photoRef && photoRef !== original) void deletePhoto(photoRef);
+    changed.forEach((kind) => void deletePhoto(photos[kind]!));
     onClose();
   }
 
-  function savePhoto() {
-    if (kind && photoRef && photoRef !== original) {
-      const { draft: next, removed } = withPhoto(draft, kind, photoRef);
-      removed.forEach((ref) => void deletePhoto(ref));
-      onSave(next);
+  function save() {
+    let next = draft;
+    for (const kind of changed) {
+      const result = withPhoto(next, kind, photos[kind]!);
+      result.removed.forEach((ref) => void deletePhoto(ref));
+      next = result.draft;
     }
+    if (changed.length) onSave(next);
     onClose();
   }
 
   // Retaking again before saving: the in-between photo isn't needed
-  function capture(ref: string) {
-    if (photoRef && photoRef !== original) void deletePhoto(photoRef);
-    setPhotoRef(ref);
+  function capture(kind: PhotoStepKind, ref: string) {
+    const previous = photos[kind];
+    if (previous && previous !== original[kind]) void deletePhoto(previous);
+    setPhotos((current) => ({ ...current, [kind]: ref }));
   }
+
+  const heading = target === 'foodType' ? (title ?? 'Food type') : STEP_COPY[target === 1 ? 1 : 2].title;
+  const helper = target === 1 ? STEP_COPY[1].helper : undefined;
 
   return (
     <Modal visible animationType="slide" onRequestClose={cancel}>
       <ThemedView style={styles.fill}>
         <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
-          <View style={styles.header}>
-            <ThemedText type="subtitle">{copy.title}</ThemedText>
-            {copy.helper ? <ThemedText themeColor="textSecondary">{copy.helper}</ThemedText> : null}
-          </View>
+          {target !== 2 ? (
+            <View style={styles.header}>
+              <ThemedText type="subtitle">{heading}</ThemedText>
+              {helper ? <ThemedText themeColor="textSecondary">{helper}</ThemedText> : null}
+            </View>
+          ) : null}
 
-          {kind ? (
-            <ScrollView contentContainerStyle={styles.body}>
-              <PhotoStep kind={kind} photoRef={photoRef} onCapture={capture} />
-            </ScrollView>
-          ) : (
+          {target === 'foodType' ? (
             <View style={[styles.body, styles.fill]}>
               <FoodTypePicker
                 foodTypes={foodTypes}
@@ -77,6 +95,14 @@ export function EditStepModal({ step, draft, foodTypes, onSave, onClose }: EditS
                 }}
               />
             </View>
+          ) : (
+            <ScrollView contentContainerStyle={[styles.body, styles.sections]}>
+              {target === 1 ? (
+                <PhotoStep kind="food" photoRef={photos.food ?? null} onCapture={(ref) => capture('food', ref)} />
+              ) : (
+                <LabelPhotosStep photoRefs={photos} onCapture={capture} />
+              )}
+            </ScrollView>
           )}
 
           <View style={styles.footer}>
@@ -84,9 +110,9 @@ export function EditStepModal({ step, draft, foodTypes, onSave, onClose }: EditS
               <View style={styles.footerButton}>
                 <Button title="Cancel" variant="secondary" onPress={cancel} />
               </View>
-              {kind ? (
+              {target !== 'foodType' ? (
                 <View style={styles.footerButton}>
-                  <Button title="Save" disabled={!photoRef} onPress={savePhoto} />
+                  <Button title="Save" disabled={changed.length === 0} onPress={save} />
                 </View>
               ) : null}
             </View>
@@ -116,6 +142,10 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.four,
+  },
+  sections: {
+    gap: Spacing.four,
+    paddingTop: Spacing.three,
   },
   footer: {
     paddingHorizontal: Spacing.three,

@@ -59,7 +59,12 @@ function RootNavigator() {
         <Stack.Protected guard={!!session} redirectTo="/welcome">
           <Stack.Screen name="(app)" />
           <Stack.Screen name="feed" />
+          <Stack.Screen name="donate/voted" />
+          <Stack.Screen name="account/nickname" />
+          <Stack.Screen name="account/password" />
+          <Stack.Screen name="food-type/[id]" />
           <Stack.Screen name="donation/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="donation/success" />
           <Stack.Screen name="donation/[id]" />
         </Stack.Protected>
         {/* First allowed screen is the redirect target, so Welcome comes first */}
@@ -68,6 +73,7 @@ function RootNavigator() {
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="sign-up" />
           <Stack.Screen name="verify" />
+          <Stack.Screen name="forgot-password" />
         </Stack.Protected>
       </Stack>
       <SplashIntro />

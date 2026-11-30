@@ -23,11 +23,11 @@ export function ExpiryDateField({ value, onChange, invalid }: ExpiryDateFieldPro
         if (event.target.value) onChange(event.target.value);
       }}
       style={{
-        minHeight: 48,
-        padding: '0 16px',
-        borderRadius: 10,
-        border: `1.5px solid ${invalid ? theme.danger : theme.line}`,
-        background: theme.surface,
+        minHeight: 52,
+        padding: '0 24px',
+        borderRadius: 999,
+        border: `1.5px solid ${invalid ? theme.danger : theme.inputFill}`,
+        background: theme.inputFill,
         color: theme.text,
         fontFamily: BrandFonts.regular,
         fontSize: 16,

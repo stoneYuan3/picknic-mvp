@@ -1,9 +1,8 @@
 // Offline upload queue (frontend spec §8.2–§8.3). Submitted drafts wait here until the phone is online,
 // then: upload photos (upsert, so retries overwrite) -> submit_donation RPC -> clear local copies.
-import { Platform } from 'react-native';
-
 import { buildPayload, planPhotos } from '@/lib/donations/payload';
 import type { DonationDraft, QueueItem } from '@/lib/donations/types';
+import { isNetworkError, type ErrorLike } from '@/lib/errors';
 import {
   deleteDraft,
   deletePhoto,
@@ -28,16 +27,6 @@ function notify() {
 }
 
 // ---------- error classification ----------
-type ErrorLike = { message?: string; code?: string; hint?: string; status?: number; statusCode?: string | number };
-
-function isOffline(): boolean {
-  return Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
-}
-
-function isNetworkError(error: ErrorLike): boolean {
-  return isOffline() || (!error.code && /fetch|network|timed? ?out|abort/i.test(error.message ?? ''));
-}
-
 function isAuthError(error: ErrorLike): boolean {
   const status = Number(error.status ?? error.statusCode);
   return status === 401 || error.code === 'PGRST301' || /jwt/i.test(error.message ?? '');

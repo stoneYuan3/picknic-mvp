@@ -40,7 +40,7 @@ export function ExpiryDateField({ value, onChange, invalid }: ExpiryDateFieldPro
       <Pressable
         accessibilityRole="button"
         onPress={() => setOpen((o) => !o)}
-        style={[styles.trigger, { backgroundColor: theme.surface, borderColor: invalid ? theme.danger : theme.line }]}>
+        style={[styles.trigger, { backgroundColor: theme.inputFill, borderColor: invalid ? theme.danger : theme.inputFill }]}>
         <Feather name="calendar" size={18} color={theme.textSecondary} />
         <ThemedText themeColor={value ? 'text' : 'textSecondary'}>{value ?? 'Choose a date'}</ThemedText>
       </Pressable>
@@ -62,9 +62,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    minHeight: 48,
-    paddingHorizontal: Spacing.three,
+    minHeight: 52,
+    paddingHorizontal: Spacing.four,
     borderWidth: 1.5,
-    borderRadius: 10,
+    borderRadius: 999, // pill, like TextField
   },
 });

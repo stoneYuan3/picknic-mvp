@@ -23,6 +23,7 @@ const palette = {
   navActive: '#00254A', // navy: active nav icon and label
   accent: '#F3C14E', // yellow: mascot speech bubbles
   inputFill: '#A9DCD6',
+  primarySoft: '#E3F7F5', // light teal fill: compact photo frames, "+ Share Another Item"
   danger: '#B3261E',
 };
 
