@@ -106,3 +106,15 @@ Constraints: $0 budget (Supabase free tier, no paid push service), PWA first, an
 4. Donate offline on A, then reconnect: B is notified when the queue syncs. Several queued donations collapse into one notification.
 5. Turn the Profile switch off on B: the row is deleted and no more alerts arrive. Sign out on B: same.
 6. Revoke permission on B in browser settings, then donate. The function's 410 response deletes the stale row; check it in the Edge Function logs.
+
+## Voter notifications ("Your pick was donated", added later)
+Migration `20261202120000_voter_notifications.sql`. Plan approved 2026-12-01.
+
+- **Why the trigger changed:** both `AFTER INSERT` triggers on `donations` fire in name order, so `donations_clear_votes` runs before `donations_notify_new`, and the votes are gone by then.
+- **What happens now:** `clear_votes_on_donation` deletes the food type's votes with `delete … returning user_id`, collects the distinct voters, reads the food type name, and makes the only `pg_net` call to `notify-donation`. The body is `{donation_id, donor_id, food_type_name, voter_ids}`. `notify_new_donation` is now a no-op; its trigger is kept so nothing is dropped.
+- **notify-donation:** keeps its 500-per-page loop over `push_subscriptions`, with the donor excluded. Each device gets one message: **A** if its `user_id` is in `voter_ids` ("Your pick was donated!", "<food type> you voted for is in the fridge now.", opens `/donation/<id>`, tag `voted-donation`), otherwise **B** ("An Item is Donated", tag `new-donation`). It returns `{sent_voters, sent_others, removed}`. A request without `voter_ids` (the old trigger) sends B to everyone.
+- **Service worker:** `public/push-sw.js` uses the payload's `tag`, so a later B doesn't replace an A.
+- **Test:**
+  1. User V votes for Milk and user O votes for something else.
+  2. Donor D donates Milk.
+  3. V gets A, which opens the donation page. O gets B. D gets nothing. Milk's count is back to 0.

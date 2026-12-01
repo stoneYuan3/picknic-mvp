@@ -14,7 +14,9 @@ self.addEventListener('push', (event) => {
       body: data.body || 'Open PickNic to see what’s in the fridge.',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      tag: 'new-donation', // several donations syncing at once collapse into one notification
+      // Several donations syncing at once collapse into one notification per tag; "your pick was donated"
+      // (tag voted-donation) isn't replaced by a later general one (tag new-donation)
+      tag: data.tag || 'new-donation',
       renotify: true,
       data: { url: data.url || '/feed' },
     }),
