@@ -14,7 +14,7 @@ import { SearchField } from '@/components/ui/search-field';
 import { VoteCountedModal } from '@/components/vote/vote-counted-modal';
 import { Spacing } from '@/constants/theme';
 import { useCountdownToCampusMidnight } from '@/hooks/use-countdown';
-import { useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
+import { categoriesWithTypes, useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
 import { useTodayVote } from '@/hooks/use-today-vote';
 
 const COLUMNS = 3;
@@ -54,7 +54,7 @@ export default function VoteScreen() {
       <ScreenHeader title="What should go in the fridge next?" subtitle="Top your pick. You get one vote a day." />
       <View style={styles.filters}>
         <SearchField value={query} onChangeText={setQuery} />
-        <CategoryChips categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
+        <CategoryChips categories={categoriesWithTypes(categories, foodTypes)} selectedId={categoryId} onSelect={setCategoryId} />
       </View>
       <FlatList
         ref={listRef}

@@ -54,6 +54,7 @@ async function fetchCatalog(): Promise<Catalog | null> {
     supabase
       .from('food_type')
       .select('id, name, photo_path, category_id, is_official, dietary, donation_standard')
+      .eq('hidden', false) // types hidden for now (no photo yet) are left out everywhere
       .order('name'),
     supabase.from('allergens').select('code, label, sort_order').order('sort_order'),
   ]);
@@ -63,6 +64,13 @@ async function fetchCatalog(): Promise<Catalog | null> {
     foodTypes: typesRes.data,
     allergens: allergensRes.data,
   };
+}
+
+// Categories that have at least one visible food type: for the Vote and Donation chips, so hiding every type in a
+// category doesn't leave an empty chip. Requesting a type still offers every category.
+export function categoriesWithTypes(categories: FoodCategory[], foodTypes: FoodType[]): FoodCategory[] {
+  const used = new Set(foodTypes.map((t) => t.category_id));
+  return categories.filter((c) => used.has(c.id));
 }
 
 // Cached on the device and refreshed whenever the app is online (spec §5.2), so the lists work at the fridge

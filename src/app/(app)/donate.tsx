@@ -12,7 +12,7 @@ import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { SearchField } from '@/components/ui/search-field';
 import { BrandFonts, Spacing } from '@/constants/theme';
-import { useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
+import { categoriesWithTypes, useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { useVoteCounts } from '@/hooks/use-vote-counts';
 import { byVotes } from '@/lib/votes';
@@ -63,7 +63,7 @@ export default function DonateScreen() {
 
         <SearchField value={query} onChangeText={setQuery} />
         <CategoryChips
-          categories={categories}
+          categories={categoriesWithTypes(categories, foodTypes)}
           leading={[{ id: STUDENT_CHOICE, name: 'Student Choice' }]}
           selectedId={waitingForVotes ? STUDENT_CHOICE : filter}
           onSelect={setChosen}
