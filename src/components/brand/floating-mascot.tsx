@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Mascot } from '@/components/brand/mascot';
@@ -13,7 +14,7 @@ export const MASCOT_CLEARANCE = HEIGHT + INSET + Spacing.three;
 // The mascot pinned to the bottom-right of a tab screen (Home, Vote): 120 × 95, 10 px from the right edge and
 // 10 px above the nav bar's top edge (TabScreen ends there; the active tab's bump doesn't count). Render it as
 // the last child of TabScreen so it stays put while the content scrolls.
-export function FloatingMascot({ bubble }: { bubble?: string }) {
+export function FloatingMascot({ bubble }: { bubble?: ReactNode }) {
   return (
     <View pointerEvents="box-none" style={styles.anchor}>
       <Mascot bubble={bubble} width={WIDTH} height={HEIGHT} />

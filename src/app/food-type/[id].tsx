@@ -12,16 +12,12 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/vote/confirm-dialog';
 import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { formatCountdown, useCountdownToCampusMidnight } from '@/hooks/use-countdown';
-import { useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
+import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
 import { foodPhotoUrl } from '@/lib/food-photos';
+import { DIETARY_LABELS } from '@/lib/food-types';
 import { castVote, VoteError } from '@/lib/votes';
-
-const DIETARY_LABELS: Record<NonNullable<FoodType['dietary']>, string> = {
-  plant_based: 'Plant Based',
-  contains_animal_product: 'Contains Animal Product',
-};
 
 // Food type page (vote-food-type-detail.png, vote-confirm.png): photo, details, and where today's vote is cast.
 // After voting it returns to the Vote page with ?voted=<id>, which shows "Vote counted".

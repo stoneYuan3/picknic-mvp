@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ExpiryDateField } from '@/components/donate/expiry-date-field';
 import { FormField } from '@/components/donate/form-field';
 import { ThemedText } from '@/components/themed-text';
+import { OptionToggle } from '@/components/ui/option-toggle';
 import { TextField } from '@/components/ui/text-field';
-import { BrandFonts, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import type { FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import type { DonationDraft } from '@/lib/donations/types';
@@ -43,33 +44,14 @@ export function ItemDetailsFields({ draft, errors, onChange }: ItemDetailsFields
   );
 }
 
-// No / Yes (donation-item-details.png): the selected option is filled dark, the other outlined. Choosing No is
-// allowed but blocks Continue, since only sealed packages are accepted.
+const SEALED_OPTIONS = [
+  { label: 'No', value: false },
+  { label: 'Yes', value: true },
+];
+
+// Choosing No is allowed but blocks Continue, since only sealed packages are accepted
 function SealedToggle({ value, invalid, onChange }: { value?: boolean; invalid: boolean; onChange: (v: boolean) => void }) {
-  const theme = useTheme();
-  const option = (label: string, v: boolean) => {
-    const selected = value === v;
-    return (
-      <Pressable
-        accessibilityRole="radio"
-        accessibilityState={{ checked: selected }}
-        onPress={() => onChange(v)}
-        style={[
-          styles.option,
-          selected
-            ? { backgroundColor: theme.text, borderColor: theme.text }
-            : { backgroundColor: theme.surface, borderColor: invalid ? theme.danger : theme.line },
-        ]}>
-        <ThemedText style={[styles.optionLabel, { color: selected ? theme.background : theme.textSecondary }]}>{label}</ThemedText>
-      </Pressable>
-    );
-  };
-  return (
-    <View style={styles.toggle} accessibilityRole="radiogroup">
-      {option('No', false)}
-      {option('Yes', true)}
-    </View>
-  );
+  return <OptionToggle options={SEALED_OPTIONS} value={value} invalid={invalid} onChange={onChange} />;
 }
 
 type ItemDetailsStepProps = ItemDetailsFieldsProps & {
@@ -110,23 +92,6 @@ const styles = StyleSheet.create({
   },
   fields: {
     gap: Spacing.four,
-  },
-  toggle: {
-    flexDirection: 'row',
-    gap: Spacing.three,
-  },
-  option: {
-    flex: 1,
-    minHeight: 52,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionLabel: {
-    fontFamily: BrandFonts.medium,
-    fontSize: 17,
-    lineHeight: 22,
   },
   card: {
     flexDirection: 'row',

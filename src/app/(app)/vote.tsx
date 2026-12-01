@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
+import { RequestBubble } from '@/components/brand/request-bubble';
 import { CatalogState } from '@/components/food/catalog-state';
 import { CategoryChips } from '@/components/food/category-chips';
 import { FoodTypeTile } from '@/components/food/food-type-tile';
@@ -86,7 +87,7 @@ export default function VoteScreen() {
           )
         }
       />
-      <FloatingMascot />
+      <FloatingMascot bubble={<RequestBubble />} />
       {justVoted ? (
         <VoteCountedModal
           foodType={foodTypes.find((t) => t.id === justVoted)}

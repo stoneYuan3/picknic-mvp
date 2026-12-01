@@ -63,6 +63,7 @@ function RootNavigator() {
           <Stack.Screen name="account/nickname" />
           <Stack.Screen name="account/password" />
           <Stack.Screen name="food-type/[id]" />
+          <Stack.Screen name="food-type/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="donation/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="donation/success" />
           <Stack.Screen name="donation/[id]" />
