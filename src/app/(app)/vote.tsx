@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { RequestBubble } from '@/components/brand/request-bubble';
@@ -11,10 +11,13 @@ import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { SearchField } from '@/components/ui/search-field';
-import { VoteCountedModal } from '@/components/vote/vote-counted-modal';
-import { Spacing } from '@/constants/theme';
+import { PicksLockedModal } from '@/components/vote/picks-locked-modal';
+import { VoteConfirmedToast } from '@/components/vote/vote-confirmed-toast';
+import { VotesLeft } from '@/components/vote/votes-left';
+import { BrandFonts, Spacing } from '@/constants/theme';
 import { useCountdownToCampusMidnight } from '@/hooks/use-countdown';
 import { categoriesWithTypes, useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
+import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
 
 const COLUMNS = 3;
@@ -26,33 +29,55 @@ function toGridCells(items: FoodType[]): (FoodType | null)[] {
   return remainder === 0 ? items : [...items, ...Array(COLUMNS - remainder).fill(null)];
 }
 
-// Vote (vote-page.png, vote-voted.png, voting notes): food types A–Z with search and category chips; a tile opens
-// its food type page, where the vote is cast. Once today's vote is in, the pick comes first with a badge and the
-// rest are dimmed until campus midnight. Arriving with ?voted=<id> (right after voting) shows "Vote counted".
+// Vote (new-vote-ui/Voting*.png): food types A–Z with search and category chips; a tile opens its food type page,
+// where a vote is cast. 3 votes a day, each for a different type: today's picks come first with a badge, and once all
+// 3 are in the rest are dimmed until campus midnight. Arriving with ?voted=<id>&left=<n> (right after voting) shows
+// "Vote confirmed" while votes remain, or "All 3 picks locked" after the last one ("View my picks" opens My Picks).
 export default function VoteScreen() {
-  const { voted: justVoted } = useLocalSearchParams<{ voted?: string }>();
+  const { voted: justVoted, left: leftParam } = useLocalSearchParams<{ voted?: string; left?: string }>();
   const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
-  const { vote, refresh } = useTodayVote();
-  const countdown = useCountdownToCampusMidnight(!!vote, refresh);
+  const theme = useTheme();
+  const { picks, left, refresh } = useTodayVote();
+  const countdown = useCountdownToCampusMidnight(left === 0, refresh);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const listRef = useRef<FlatList<FoodType | null>>(null);
 
-  const pickId = vote?.foodTypeId ?? null;
   const needle = query.trim().toLowerCase();
   const visible = foodTypes
     .filter((t) => (!categoryId || t.category_id === categoryId) && (!needle || t.name.toLowerCase().includes(needle)))
-    .sort((a, b) => Number(b.id === pickId) - Number(a.id === pickId)); // today's pick first; the rest stay A–Z
+    .sort((a, b) => Number(picks.includes(b.id)) - Number(picks.includes(a.id))); // today's picks first, rest A–Z
 
-  function seeMyPick() {
-    router.setParams({ voted: undefined });
+  // The vote count travels with the navigation, so the message is right even before today's picks reload
+  const justLeft = leftParam !== undefined ? Number(leftParam) : left;
+
+  function closeVoteMessage() {
+    router.setParams({ voted: undefined, left: undefined });
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }
+
+  // "View my picks" in the locked modal: clear the params first so the modal isn't back when the user returns
+  function viewMyPicks() {
+    router.setParams({ voted: undefined, left: undefined });
+    router.push('/vote/my-picks');
   }
 
   return (
     <TabScreen>
-      <ScreenHeader title="What should go in the fridge next?" subtitle="Top your pick. You get one vote a day." />
+      <ScreenHeader
+        title="What should go in the fridge next?"
+        subtitle="Top your pick. You get 3 votes a day."
+        right={
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/vote/my-picks')}
+            style={({ pressed }) => [styles.myPicks, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+            <ThemedText style={styles.myPicksText}>My Picks</ThemedText>
+          </Pressable>
+        }
+      />
       <View style={styles.filters}>
+        <VotesLeft used={picks.length} />
         <SearchField value={query} onChangeText={setQuery} />
         <CategoryChips categories={categoriesWithTypes(categories, foodTypes)} selectedId={categoryId} onSelect={setCategoryId} />
       </View>
@@ -65,8 +90,8 @@ export default function VoteScreen() {
           item ? (
             <FoodTypeTile
               foodType={item}
-              voted={item.id === pickId}
-              dimmed={!!vote && item.id !== pickId}
+              voted={picks.includes(item.id)}
+              dimmed={left === 0 && !picks.includes(item.id)}
               onPress={() => router.push({ pathname: '/food-type/[id]', params: { id: item.id } })}
             />
           ) : (
@@ -88,11 +113,13 @@ export default function VoteScreen() {
         }
       />
       <FloatingMascot bubble={<RequestBubble />} />
-      {justVoted ? (
-        <VoteCountedModal
-          foodType={foodTypes.find((t) => t.id === justVoted)}
+      {justVoted && justLeft > 0 ? <VoteConfirmedToast left={justLeft} onClose={closeVoteMessage} /> : null}
+      {justVoted && justLeft === 0 ? (
+        <PicksLockedModal
+          picks={(picks.includes(justVoted) ? picks : [...picks, justVoted]).map((id) => foodTypes.find((t) => t.id === id))}
           countdown={countdown}
-          onSeeMyPick={seeMyPick}
+          onClose={closeVoteMessage}
+          onViewPicks={viewMyPicks}
         />
       ) : null}
     </TabScreen>
@@ -114,6 +141,20 @@ const styles = StyleSheet.create({
   },
   emptyCell: {
     flex: 1,
+  },
+  // Teal pill in the header's top-right, as in Voting.png
+  myPicks: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: 10,
+  },
+  myPicksText: {
+    fontFamily: BrandFonts.medium,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  pressed: {
+    opacity: 0.8,
   },
   noMatch: {
     textAlign: 'center',

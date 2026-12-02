@@ -9,7 +9,7 @@ const GAP = 10;
 type FoodTypeGridProps = {
   foodTypes: FoodType[];
   votes?: Record<string, number>; // when set, each tile shows its "N votes" pill
-  onSelect: (foodType: FoodType) => void;
+  onSelect?: (foodType: FoodType) => void; // left out: display-only tiles (My Picks)
 };
 
 // A plain 3-column grid of food type tiles for use inside a ScrollView (the lists are short, so no virtualising);
@@ -32,7 +32,7 @@ export function FoodTypeGrid({ foodTypes, votes, onSelect }: FoodTypeGridProps) 
                 key={foodType.id}
                 foodType={foodType}
                 votes={votes ? (votes[foodType.id] ?? 0) : undefined}
-                onPress={() => onSelect(foodType)}
+                onPress={onSelect ? () => onSelect(foodType) : undefined}
               />
             ) : (
               <View key={`blank-${c}`} style={styles.blank} />

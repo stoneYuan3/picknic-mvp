@@ -42,8 +42,8 @@ function bestBefore(date: string): string {
 // Everything comes from the cached Fridge feed, so it shows offline too.
 export default function HomeScreen() {
   const { items, photoUrls, error, offline, reload } = useFridgeFeed();
-  const { vote, refresh: refreshVote } = useTodayVote();
-  const countdown = useCountdownToCampusMidnight(!!vote, refreshVote);
+  const { left: votesLeft, refresh: refreshVote } = useTodayVote();
+  const countdown = useCountdownToCampusMidnight(votesLeft === 0, refreshVote);
 
   const recent = items.slice(0, RECENT_COUNT);
   // Older saved copies of the feed have no expires_on: they go last
@@ -127,7 +127,11 @@ export default function HomeScreen() {
           ))}
         </View>
       </ScrollView>
-      <FloatingMascot bubble={vote ? `Next vote in ${formatCountdown(countdown)}` : 'You have a vote today!'} />
+      <FloatingMascot bubble={
+          votesLeft === 0
+            ? `Next vote in ${formatCountdown(countdown)}`
+            : `You have ${votesLeft} ${votesLeft === 1 ? 'vote' : 'votes'} today!`
+        } />
       <NotificationPrompt />
     </TabScreen>
   );

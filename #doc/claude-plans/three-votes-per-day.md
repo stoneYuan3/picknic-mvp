@@ -1,73 +1,98 @@
-# Three votes per day, counted from the `votes` table
+# Three votes per day (reviewed against `#doc/assets/new-vote-ui/`)
 
 ## Context
-Today each student gets one vote per campus day. The limit and today's pick live on `profiles` (`last_voted_on`, `last_voted_food_type_id`), because a donation **deletes** its food type's vote rows, so the rows can't be counted.
+Today each student gets one vote per campus day. The limit and today's pick live on `profiles` (`last_voted_on`, `last_voted_food_type_id`), because a donation **deletes** its food type's vote rows, so the rows can't be counted. The team wants **3 votes a day**, with the `votes` table as the single source of truth. New mockups are in `#doc/assets/new-vote-ui/` (Voting, Voting-1…5, Item detail page, Item detail page-1).
 
-The user wants **3 votes per day** and the `votes` table as the single source of truth. Decisions:
-- The 3 votes must go to **3 different food types** each day.
+Decisions:
+- The 3 votes go to **3 different food types** each day.
 - A vote whose item is donated **stays spent**; there's no refund.
+- A donation **marks** its votes cleared instead of deleting them.
+- **Vote dots as drawn:** filled = votes used, under the label "Votes left".
+- The Vote page gets the **picknic wordmark header**.
+- **"My Picks" is not built yet.** See *Later* below.
 
-To make that work, a donation **marks** its votes as cleared instead of deleting them.
+Constraints:
+- Migrations are non-destructive and land on `master` first. The profile columns are kept but unused.
+- Voting needs internet.
+- The [existing earlier plan](%23doc/claude-plans/three-votes-per-day.md) is replaced by this one.
 
-Constraints: migrations stay non-destructive and land on `master` first. The profile columns are **kept but no longer used**, because other branches still read them. Voting still needs internet.
-
-## Database: new migration `supabase/migrations/20261203120000_three_votes_per_day.sql`
-1. `alter table public.votes add column cleared_at timestamptz;` (null means the vote is still active)
+## Database: `supabase/migrations/20261203120000_three_votes_per_day.sql`
+1. `alter table public.votes add column cleared_at timestamptz;` (null means active)
 2. `create index votes_user_day_idx on public.votes (user_id, voted_on);`
-3. `create unique index votes_one_per_type_per_day on public.votes (user_id, food_type_id, voted_on);` Existing data can't break this, since it has at most one vote per day.
-4. **`cast_vote(p_food_type_id)`**, rewritten:
-   - Lock with `select 1 from public.profiles where id = v_uid for update`, which serialises quick double taps.
-   - `count(*) from votes where user_id = v_uid and voted_on = v_today`, cleared or not. If it's 3 or more, raise "You've used all 3 votes today." with hint `no_votes_left`.
-   - If there's already a row for this type today, raise hint `already_voted_for_type`.
-   - Keep the `food_type_missing` check, then insert the row.
-   - It no longer writes `last_voted_*`.
-   - A new constant `v_daily_votes int := 3` is the single place to change the limit on the server.
-5. **`food_type_vote_counts()`**: add `where v.cleared_at is null`.
-6. **`clear_votes_on_donation()`** (re-created from the `20261202120000` version): replace the `delete … returning user_id` with `update public.votes set cleared_at = now() where food_type_id = new.food_type_id and cleared_at is null returning user_id`. The rest (voter ids, the `notify-donation` request) is unchanged.
-7. A new read-only RPC isn't needed: the client reads its own rows through the existing "Users read own votes" access rule and `grant select`.
+3. `create unique index votes_one_per_type_per_day on public.votes (user_id, food_type_id, voted_on);`
+4. **`cast_vote`**, rewritten:
+   - Lock with `select 1 from profiles where id = v_uid for update`.
+   - Count today's rows, cleared or not. 3 or more raises hint `no_votes_left`.
+   - A same-type row today raises hint `already_voted_for_type`.
+   - A missing type, **or a hidden one** (`food_type.hidden`, from `20261203100000`), raises `food_type_missing`.
+   - Then insert. `v_daily_votes int := 3`. It no longer writes `last_voted_*`.
+5. **`food_type_vote_counts()`**: add `where cleared_at is null`.
+6. **`clear_votes_on_donation()`** (re-created from the `20261202120000` version): `update votes set cleared_at = now() where food_type_id = … and cleared_at is null returning user_id` replaces the delete. The voter notification is unchanged.
 
-Optional and not in scope: have the nightly cleanup job prune cleared rows older than 30 days. The table stays tiny either way.
-
-## Client
+## Client logic
 - **[src/lib/votes.ts](src/lib/votes.ts)**
-  - `export const DAILY_VOTES = 3` (must match `v_daily_votes`).
-  - `TodayVote` becomes `{ date: string; foodTypeIds: string[] }`.
-  - `fetchTodayVote(userId)` changes to `supabase.from('votes').select('food_type_id').eq('user_id', userId).eq('voted_on', campusToday())`, returning `undefined` on error, as today.
-  - Helpers `votesLeft(vote)` and `hasVotedFor(vote, id)`.
-  - `castVote` gets messages for `no_votes_left` ("You've used all 3 votes today. Come back tomorrow!") and `already_voted_for_type` ("You've already voted for this today."). The old `already_voted` hint keeps its message in case an older server is hit.
-  - The header comment is updated.
+  - `DAILY_VOTES = 3`.
+  - `TodayVote = { date; foodTypeIds: string[] }`.
+  - `fetchTodayVote` reads today's own `votes` rows (the existing read-own access rule and grant cover this).
+  - Helpers `votesLeft` and `hasVotedFor`.
+  - Messages for `no_votes_left` and `already_voted_for_type`.
 - **[src/hooks/use-today-vote.ts](src/hooks/use-today-vote.ts)**
-  - The same cache-then-server load. A cached value in the old shape (`foodTypeId`) is treated as having no cache.
-  - `setVoted(id)` **appends** to `foodTypeIds` instead of replacing.
+  - A saved copy in the old shape counts as no saved copy.
+  - `setVoted` appends to the list.
   - It exposes `left`.
-- **[src/app/(app)/vote.tsx](src/app/(app)/vote.tsx)**
-  - The pick badge goes on every type in `foodTypeIds`. Today's picks sort first.
-  - The other tiles dim only when `left === 0`.
-  - The countdown runs only when `left === 0`.
-  - The header subtitle reads "You get 3 votes a day", with a "2 votes left today" line.
-- **[src/app/food-type/[id].tsx](src/app/food-type/[id].tsx)**, button states:
-  - "Vote for this item (2 left)"
-  - "You voted for this today" (disabled)
-  - "No votes left · Next vote in …" (disabled)
-  - The confirmation dialog message becomes "You get 3 votes a day, each for a different item. A vote clears when someone donates the item."
-- **[src/components/vote/vote-counted-modal.tsx](src/components/vote/vote-counted-modal.tsx)**: shows "N votes left today" while any remain, and the countdown once all are used. It gets a new `left` prop.
-- **[src/app/(app)/index.tsx](src/app/(app)/index.tsx)**: the Home mascot says "You have N votes today!" or "Next vote in …". The countdown is active only when `left === 0`.
-- **Other places that use `vote.foodTypeId` or `!!vote`:** find and update them all.
+- **Every use of `vote.foodTypeId` / `!!vote`** changes to the list or `left`: Vote, food type page, Home mascot. Countdowns run only when `left === 0`.
+
+## UI, following the mockups
+- **Vote page header** ([src/app/(app)/vote.tsx](src/app/(app)/vote.tsx), Voting.png):
+  - The picknic wordmark (`assets/images/ui/picknic-logo-text.png`) replaces `ScreenHeader`, so the title becomes a heading below it.
+  - "What should go in the fridge next?" as a bold heading.
+  - "Top your pick. You get 3 votes a day." (the mockup's "3 vote" is fixed to "3 votes").
+  - A **"Votes left ○○○"** row of 3 teal dots, filled = used.
+  - No My Picks button for now.
+- **Tiles:**
+  - Each of today's picks gets the existing yellow check badge.
+  - Tiles are **not** dimmed while votes remain (Voting-3).
+  - After the 3rd vote, every non-pick gets the existing dim wash (Voting-2). That keeps the current cream wash, because RN has no reliable greyscale on iOS.
+- **Food type page** ([src/app/food-type/[id].tsx](src/app/food-type/[id].tsx), Item detail page.png):
+  - **Vote for this item**, plus a new outlined **Close** button that goes back.
+  - Disabled states: "You voted for this today" and "No votes left · Next vote in …".
+- **Confirm dialog** ([confirm-dialog.tsx](src/components/vote/confirm-dialog.tsx) props, Item detail page-1.png):
+  - Title "Use 1 of your 3 daily votes?"
+  - Body "You are voting for **COTTAGE CHEESE**. Once confirmed, this vote is locked in until tomorrow." (the name in bold caps)
+  - An orange line "(2 votes remaining after this)", or "(this is your last vote today)" for the 3rd vote.
+  - Cancel / Confirm.
+- **After a 1st or 2nd vote** (Voting-5): a light modal, "Vote confirmed! You have **2 votes left** today." with the count in orange and the big mascot (the existing `mascot-happy.png`). It closes on tap or after about 2 s. New `src/components/vote/vote-confirmed-toast.tsx`.
+- **After the 3rd vote** (Voting-1): [vote-counted-modal.tsx](src/components/vote/vote-counted-modal.tsx) is reworked to:
+  - "ALL 3 PICKS LOCKED!"
+  - "Your votes have been saved." (the mockup's "has" is fixed)
+  - Today's 3 pick photos in a row
+  - "You can vote again in" with the existing `CountdownBoxes`
+  - The button keeps today's behaviour (close, with picks shown first), renamed "View my picks".
+- **Home mascot:** "You have N votes today!" or "Next vote in …".
+- **Orange accent:** reuse a theme token if one exists, otherwise add `accentOrange` to `theme.ts`.
+
+## Later (from the mockups, not in this plan)
+- **My Picks** button/page: the user said to note it for now.
+- **Item details:** Pack Size and the "Calories" bubble on the food type page; these need new data.
+- **Microphone (voice) search.**
+- **Notifications inbox:** Voting-4 shows All / Fridge Stock / Votes and "Your pick was stocked!".
+- Mockup chip names "Frozen" and "Beverages" differ from the categories "Frozen Foods" and "Drinks & Beverages". Rename the categories if wanted.
 
 ## Docs
-- CLAUDE.md: the "Voting" bullet now says 3 votes a day, each for a different item, counted from `votes` (rows are marked `cleared_at` and never deleted), and that the profile's `last_voted_*` columns are unused. The new migration must land on `master` first.
-- Plan copied to `#doc/claude-plans/three-votes-per-day.md`.
-- The App Context and DB design PDFs say "vote daily"; flag them to the team.
+- Overwrite [#doc/claude-plans/three-votes-per-day.md](%23doc/claude-plans/three-votes-per-day.md) with this plan.
+- CLAUDE.md voting bullet: 3 votes a day, `cleared_at`, the profile columns unused, master-first, and the *Later* list.
+- The App Context and DB design PDFs say one daily vote; flag that to the team.
 
 ## Verification
 1. `npx tsc --noEmit`, `npx expo lint`, `npm run build:web`.
-2. After `npx supabase db push`, in the SQL editor as a test user (or through the app):
-   - Vote for A, B and C. A 4th vote fails with `no_votes_left`.
-   - A second vote for A on the same day fails with `already_voted_for_type`.
-   - Donate A: A's rows get `cleared_at`, its count drops to 0, and the user still has 0 votes left. A voter notification is still sent.
-3. In the app:
-   - The Vote tab shows 3 badges and the count of votes left.
-   - Tiles dim and the countdown appears only after the 3rd vote.
-   - The food type page button states are right.
+2. Database, after `db push`:
+   - Votes for A, B and C work. A 4th vote fails with `no_votes_left`. A second vote for A fails with `already_voted_for_type`.
+   - Donating A marks its rows `cleared_at`, its count drops to 0, the user still has 0 votes left, and the voter notification is still sent.
+3. App:
+   - The dots go 0, 1, 2, then 3 filled.
+   - The toast shows after votes 1 and 2. The lock modal shows after vote 3, with 3 photos and the countdown.
+   - Badges are on all picks. Tiles dim only after the 3rd vote.
+   - The food type page button states and Close work.
+   - The confirm dialog wording is right.
    - Home's mascot text changes.
-   - After campus midnight, everything resets.
+   - Everything resets after campus midnight.

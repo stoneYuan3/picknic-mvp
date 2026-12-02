@@ -17,17 +17,17 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
 import { foodPhotoUrl } from '@/lib/food-photos';
 import { DIETARY_LABELS } from '@/lib/food-types';
-import { castVote, VoteError } from '@/lib/votes';
+import { castVote, DAILY_VOTES, VoteError } from '@/lib/votes';
 
-// Food type page (vote-food-type-detail.png, vote-confirm.png): photo, details, and where today's vote is cast.
-// After voting it returns to the Vote page with ?voted=<id>, which shows "Vote counted".
+// Food type page (new-vote-ui/Item detail page*.png): photo, details, and where one of today's 3 votes is cast.
+// After voting it returns to the Vote page with ?voted=<id>&left=<n>, which shows the confirmation.
 export default function FoodTypeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { foodTypes, loading } = useFoodCatalog();
-  const { vote, setVoted, refresh } = useTodayVote();
-  const countdown = useCountdownToCampusMidnight(!!vote, refresh);
+  const { picks, left, setVoted, refresh } = useTodayVote();
+  const countdown = useCountdownToCampusMidnight(left === 0, refresh);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export default function FoodTypeScreen() {
       await castVote(foodType.id);
       setVoted(foodType.id);
       setConfirming(false);
-      router.navigate({ pathname: '/vote', params: { voted: foodType.id } });
+      router.navigate({ pathname: '/vote', params: { voted: foodType.id, left: String(Math.max(0, left - 1)) } });
     } catch (e) {
       setError(e instanceof VoteError ? e.message : 'Couldn’t save your vote. Please try again.');
     } finally {
@@ -84,16 +84,19 @@ export default function FoodTypeScreen() {
               </View>
 
               <View style={styles.action}>
-                {!vote ? (
+                {picks.includes(foodType.id) ? (
+                  <Button title="You voted for this today" disabled />
+                ) : left > 0 ? (
                   <Button title="Vote for this item" onPress={() => setConfirming(true)} />
                 ) : (
-                  <>
-                    <Button title={vote.foodTypeId === foodType.id ? 'Your pick today' : 'You’ve voted today'} disabled />
-                    <ThemedText themeColor="textSecondary" style={styles.center}>
-                      Next vote in {formatCountdown(countdown)}
-                    </ThemedText>
-                  </>
+                  <Button title="No votes left today" disabled />
                 )}
+                {left === 0 ? (
+                  <ThemedText themeColor="textSecondary" style={styles.center}>
+                    Next vote in {formatCountdown(countdown)}
+                  </ThemedText>
+                ) : null}
+                <Button title="Close" variant="secondary" onPress={back} />
               </View>
             </>
           ) : loading ? (
@@ -108,8 +111,18 @@ export default function FoodTypeScreen() {
 
       <ConfirmDialog
         visible={confirming}
-        title={`Vote for ${foodType?.name ?? 'this item'}?`}
-        message="You get one vote per day. Your vote clears when someone donates this item."
+        title={`Use 1 of your ${DAILY_VOTES} daily votes?`}
+        message={
+          <>
+            You are voting for <ThemedText style={styles.bold}>{(foodType?.name ?? 'this item').toUpperCase()}</ThemedText>.
+            Once confirmed, this vote is locked in until tomorrow.
+          </>
+        }
+        note={
+          left > 1
+            ? `(${left - 1} ${left - 1 === 1 ? 'vote' : 'votes'} remaining after this)`
+            : '(this is your last vote today)'
+        }
         busy={busy}
         error={error}
         onConfirm={confirmVote}
@@ -206,5 +219,10 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: 'center',
+  },
+  bold: {
+    fontFamily: BrandFonts.bold,
+    fontSize: 17,
+    lineHeight: 26,
   },
 });
