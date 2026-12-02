@@ -1,24 +1,28 @@
-// Voting (migration 20261129180000_voting.sql): one vote per campus day through the cast_vote RPC. Today's pick
-// is read from the user's own profile, which keeps it even after a donation clears the vote rows.
+// Voting (migrations 20261129180000_voting.sql, 20261203120000_three_votes_per_day.sql): 3 votes per campus day,
+// each for a different food type, through the cast_vote RPC. Today's picks are the user's own vote rows for today;
+// a donation only marks rows cleared, so picks (and the daily limit) survive it.
 import type { FoodType } from '@/hooks/use-food-catalog';
 import { campusToday } from '@/lib/campus-date';
 import { isNetworkError, type ErrorLike } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
-export type TodayVote = { date: string; foodTypeId: string | null }; // date: the campus day the pick belongs to
+export const DAILY_VOTES = 3; // keep in step with v_daily_votes in cast_vote
+
+export type TodayVote = { date: string; foodTypeIds: string[] }; // date: the campus day the picks belong to
 
 export class VoteError extends Error {}
 
-// undefined = couldn't load (offline/error); null = hasn't voted today
-export async function fetchTodayVote(userId: string): Promise<TodayVote | null | undefined> {
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('last_voted_on, last_voted_food_type_id')
-    .eq('id', userId)
-    .maybeSingle();
-  if (error || !data) return undefined;
+// Today's picks, oldest first. undefined = couldn't load (offline/error)
+export async function fetchTodayVote(userId: string): Promise<TodayVote | undefined> {
   const today = campusToday();
-  return data.last_voted_on === today ? { date: today, foodTypeId: data.last_voted_food_type_id } : null;
+  const { data, error } = await supabase
+    .from('votes')
+    .select('food_type_id')
+    .eq('user_id', userId)
+    .eq('voted_on', today)
+    .order('created_at');
+  if (error || !data) return undefined;
+  return { date: today, foodTypeIds: data.map((row) => row.food_type_id as string) };
 }
 
 // Throws VoteError with a message the screen can show
@@ -27,7 +31,9 @@ export async function castVote(foodTypeId: string): Promise<void> {
   if (!error) return;
   const err = error as ErrorLike;
   if (isNetworkError(err)) throw new VoteError('You’re offline. Connect to the internet to vote.');
-  if (err.hint === 'already_voted') throw new VoteError('You’ve already voted today. Come back tomorrow!');
+  if (err.hint === 'no_votes_left') throw new VoteError(`You’ve used all ${DAILY_VOTES} votes today. Come back tomorrow!`);
+  if (err.hint === 'already_voted_for_type') throw new VoteError('You’ve already voted for this today.');
+  if (err.hint === 'already_voted') throw new VoteError('You’ve already voted today. Come back tomorrow!'); // older server
   if (err.hint === 'food_type_missing') throw new VoteError('This food type was removed. Please pick another.');
   throw new VoteError('Couldn’t save your vote. Please try again.');
 }

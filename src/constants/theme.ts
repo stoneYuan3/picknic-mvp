@@ -22,6 +22,7 @@ const palette = {
   primaryText: '#2F7D75', // teal for text and links; #61B9B0 on cream is too faint to read (~2.3:1)
   navActive: '#00254A', // navy: active nav icon and label
   accent: '#F3C14E', // yellow: mascot speech bubbles
+  accentOrange: '#C9661C', // orange: vote counts in the vote dialogs (darkened from the mockup's #E8862E to read on cream)
   inputFill: '#A9DCD6',
   primarySoft: '#E3F7F5', // light teal fill: compact photo frames, "+ Share Another Item"
   danger: '#B3261E',

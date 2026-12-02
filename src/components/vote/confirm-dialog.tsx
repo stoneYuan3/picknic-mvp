@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -8,7 +9,8 @@ import { useTheme } from '@/hooks/use-theme';
 type ConfirmDialogProps = {
   visible: boolean;
   title: string;
-  message: string;
+  message: ReactNode; // text, may contain nested <ThemedText> for bold parts
+  note?: string; // orange line under the message, e.g. "(2 votes remaining after this)"
   confirmLabel?: string;
   busy?: boolean;
   error?: string | null;
@@ -16,11 +18,12 @@ type ConfirmDialogProps = {
   onCancel: () => void;
 };
 
-// Centred card over a dimmed screen with Cancel / Confirm (vote-confirm.png)
+// Centred card over a dimmed screen with Cancel / Confirm (new-vote-ui/Item detail page-1.png)
 export function ConfirmDialog({
   visible,
   title,
   message,
+  note,
   confirmLabel = 'Confirm',
   busy,
   error,
@@ -36,6 +39,7 @@ export function ConfirmDialog({
         <Pressable style={[styles.card, { backgroundColor: theme.background }]} onPress={() => {}}>
           <ThemedText style={styles.title}>{title}</ThemedText>
           <ThemedText style={styles.message}>{message}</ThemedText>
+          {note ? <ThemedText style={[styles.note, { color: theme.accentOrange }]}>{note}</ThemedText> : null}
           {error ? (
             <ThemedText type="small" themeColor="danger">
               {error}
@@ -79,6 +83,12 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 17,
     lineHeight: 26,
+  },
+  note: {
+    fontFamily: BrandFonts.semiBold,
+    fontSize: 18,
+    lineHeight: 26,
+    textAlign: 'center',
   },
   actions: {
     flexDirection: 'row',

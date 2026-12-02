@@ -3,13 +3,19 @@ import { useCallback, useState } from 'react';
 
 import { campusToday } from '@/lib/campus-date';
 import { getKV, setKV } from '@/lib/local-db';
-import { fetchTodayVote, type TodayVote } from '@/lib/votes';
+import { DAILY_VOTES, fetchTodayVote, type TodayVote } from '@/lib/votes';
 import { useAuth } from '@/provider/auth-provider';
 
 const cacheKey = (userId: string) => `todayVote:${userId}`; // per user, for shared phones
 
-// Today's vote for the signed-in user: the saved copy first (works offline), then the server. A copy from an
-// earlier campus day doesn't count. Reloads on focus; setVoted updates it right after a successful vote.
+// Only today's copy in the current shape counts (copies from before 3 votes a day have foodTypeId instead)
+function usable(value: TodayVote | null | undefined): TodayVote | null {
+  return value && value.date === campusToday() && Array.isArray(value.foodTypeIds) ? value : null;
+}
+
+// Today's picks for the signed-in user: the saved copy first (works offline), then the server. A copy from an
+// earlier campus day doesn't count. Reloads on focus; setVoted adds a pick right after a successful vote.
+// picks: food type ids voted for today, oldest first; left: votes still available today.
 export function useTodayVote() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -21,7 +27,7 @@ export function useTodayVote() {
       if (!userId) return;
       let cancelled = false;
       const keep = (value: TodayVote | null | undefined) => {
-        if (!cancelled) setVote(value && value.date === campusToday() ? value : null);
+        if (!cancelled) setVote(usable(value));
       };
 
       getKV<TodayVote | null>(cacheKey(userId)).then(keep);
@@ -40,14 +46,18 @@ export function useTodayVote() {
 
   const setVoted = useCallback(
     (foodTypeId: string) => {
-      const next = { date: campusToday(), foodTypeId };
+      const picks = usable(vote)?.foodTypeIds ?? [];
+      const next = { date: campusToday(), foodTypeIds: picks.includes(foodTypeId) ? picks : [...picks, foodTypeId] };
       setVote(next);
       if (userId) void setKV(cacheKey(userId), next);
     },
-    [userId],
+    [userId, vote],
   );
 
   const refresh = useCallback(() => setAttempt((n) => n + 1), []);
 
-  return { vote, setVoted, refresh };
+  const picks = vote?.foodTypeIds ?? [];
+  const left = Math.max(0, DAILY_VOTES - picks.length);
+
+  return { picks, left, setVoted, refresh };
 }
