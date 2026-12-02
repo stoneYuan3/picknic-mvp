@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { DonationTile } from '@/components/home/donation-tile';
@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { formatCountdown, useCountdownToCampusMidnight } from '@/hooks/use-countdown';
 import { useFridgeFeed } from '@/hooks/use-fridge-feed';
+import { useNotifications } from '@/hooks/use-notifications';
+import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
 import type { FeedItem } from '@/lib/donations/feed';
 
@@ -44,6 +46,8 @@ export default function HomeScreen() {
   const { items, photoUrls, error, offline, reload } = useFridgeFeed();
   const { left: votesLeft, refresh: refreshVote } = useTodayVote();
   const countdown = useCountdownToCampusMidnight(votesLeft === 0, refreshVote);
+  const { unreadCount } = useNotifications();
+  const theme = useTheme();
 
   const recent = items.slice(0, RECENT_COUNT);
   // Older saved copies of the feed have no expires_on: they go last
@@ -59,14 +63,15 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader
           right={
-            // Notifications come in a later ideation round (note-home.txt); the bell is shown but does nothing yet
-            <Image
-              source={BELL}
-              style={styles.bell}
-              contentFit="contain"
-              accessibilityRole="image"
-              accessibilityLabel="Notifications (coming soon)"
-            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+              onPress={() => router.push('/notifications')}
+              hitSlop={8}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <Image source={BELL} style={styles.bell} contentFit="contain" />
+              {unreadCount > 0 ? <View style={[styles.bellDot, { backgroundColor: theme.accent }]} /> : null}
+            </Pressable>
           }
         />
 
@@ -145,6 +150,18 @@ const styles = StyleSheet.create({
   bell: {
     width: 30,
     height: 34,
+  },
+  // Yellow unread dot on the bell, same colour as the dots on unread notification cards
+  bellDot: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   error: {
     gap: Spacing.two,

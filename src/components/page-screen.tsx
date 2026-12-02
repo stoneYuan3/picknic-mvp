@@ -1,6 +1,6 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { router, type Href } from 'expo-router';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,11 +12,12 @@ import { useTheme } from '@/hooks/use-theme';
 type PageScreenProps = PropsWithChildren<{
   title: string;
   fallback: Href; // where Back goes when the page was opened directly (no history)
+  right?: ReactNode; // e.g. "Mark all read" on Notifications
 }>;
 
 // A page outside the tabs (Fridge Feed, View more, account forms): back arrow and title, then the content in the
 // centred 480px column. Content scrolls itself.
-export function PageScreen({ title, fallback, children }: PageScreenProps) {
+export function PageScreen({ title, fallback, right, children }: PageScreenProps) {
   const theme = useTheme();
 
   return (
@@ -35,6 +36,7 @@ export function PageScreen({ title, fallback, children }: PageScreenProps) {
             <ThemedText type="title" style={styles.title}>
               {title}
             </ThemedText>
+            {right ? <View style={styles.right}>{right}</View> : null}
           </View>
           {children}
         </View>
@@ -67,5 +69,8 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
+  },
+  right: {
+    marginLeft: 'auto',
   },
 });
