@@ -17,12 +17,13 @@ const TIMER_BORDER = '#F2C7C7'; // soft pink frame around the countdown, as in t
 type PicksLockedModalProps = {
   picks: (FoodType | undefined)[]; // today's picks, oldest first
   countdown: Countdown;
-  onClose: () => void;
+  onClose: () => void; // dismissed without the button (back / Esc)
+  onViewPicks: () => void;
 };
 
 // Shown on the Vote page right after the last vote of the day (new-vote-ui/Voting-1.png): today's picks, and
-// when voting opens again. "View my picks" closes it with the picks at the top of the grid.
-export function PicksLockedModal({ picks, countdown, onClose }: PicksLockedModalProps) {
+// when voting opens again. "View my picks" opens the My Picks page.
+export function PicksLockedModal({ picks, countdown, onClose, onViewPicks }: PicksLockedModalProps) {
   const theme = useTheme();
 
   return (
@@ -58,7 +59,7 @@ export function PicksLockedModal({ picks, countdown, onClose }: PicksLockedModal
             <CountdownBoxes countdown={countdown} />
           </View>
 
-          <Button title="View my picks" onPress={onClose} />
+          <Button title="View my picks" onPress={onViewPicks} />
         </View>
       </View>
     </Modal>

@@ -32,7 +32,7 @@ function toGridCells(items: FoodType[]): (FoodType | null)[] {
 // Vote (new-vote-ui/Voting*.png): food types A–Z with search and category chips; a tile opens its food type page,
 // where a vote is cast. 3 votes a day, each for a different type: today's picks come first with a badge, and once all
 // 3 are in the rest are dimmed until campus midnight. Arriving with ?voted=<id>&left=<n> (right after voting) shows
-// "Vote confirmed" while votes remain, or "All 3 picks locked" after the last one.
+// "Vote confirmed" while votes remain, or "All 3 picks locked" after the last one ("View my picks" opens My Picks).
 export default function VoteScreen() {
   const { voted: justVoted, left: leftParam } = useLocalSearchParams<{ voted?: string; left?: string }>();
   const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
@@ -54,6 +54,12 @@ export default function VoteScreen() {
   function closeVoteMessage() {
     router.setParams({ voted: undefined, left: undefined });
     listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }
+
+  // "View my picks" in the locked modal: clear the params first so the modal isn't back when the user returns
+  function viewMyPicks() {
+    router.setParams({ voted: undefined, left: undefined });
+    router.push('/vote/my-picks');
   }
 
   return (
@@ -113,6 +119,7 @@ export default function VoteScreen() {
           picks={(picks.includes(justVoted) ? picks : [...picks, justVoted]).map((id) => foodTypes.find((t) => t.id === id))}
           countdown={countdown}
           onClose={closeVoteMessage}
+          onViewPicks={viewMyPicks}
         />
       ) : null}
     </TabScreen>
