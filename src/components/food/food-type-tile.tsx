@@ -1,5 +1,6 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -9,6 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { foodPhotoUrl } from '@/lib/food-photos';
 
 const NO_VOTES_BG = '#E4E4E4'; // light grey badge for types nobody has voted for yet
+const NAME_GRADIENT = ['transparent', 'rgba(0, 0, 0, 0.7)'] as const; // dark fade behind the name (vote-page.png)
 
 function voteLabel(votes: number): string {
   if (votes === 0) return 'No votes';
@@ -49,7 +51,8 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes
         pressed && styles.pressed,
       ]}>
       {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
-      <ThemedText numberOfLines={2} style={[styles.name, { color: '#1A1A18' }]}>
+      <LinearGradient pointerEvents="none" colors={NAME_GRADIENT} style={styles.gradient} />
+      <ThemedText numberOfLines={2} style={styles.name}>
         {foodType.name}
       </ThemedText>
       {selected ? (
@@ -83,11 +86,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  // Icons have light backgrounds in both themes, so the label stays dark ink
+  // Lower part of the tile, fading to black so the white name reads on light and dark photos alike
+  gradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '55%',
+  },
   name: {
-    fontFamily: BrandFonts.semiBold,
-    fontSize: 14,
-    lineHeight: 17,
+    color: '#FFFFFF',
+    fontFamily: BrandFonts.bold,
+    fontSize: 16,
+    lineHeight: 19,
     paddingHorizontal: 10,
     paddingBottom: 10,
   },
