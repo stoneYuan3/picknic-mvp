@@ -60,6 +60,7 @@ function RootNavigator() {
           <Stack.Screen name="(app)" />
           <Stack.Screen name="feed" />
           <Stack.Screen name="donate/voted" />
+          <Stack.Screen name="vote/my-picks" />
           <Stack.Screen name="account/nickname" />
           <Stack.Screen name="account/password" />
           <Stack.Screen name="food-type/[id]" />

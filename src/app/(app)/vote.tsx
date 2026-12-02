@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { RequestBubble } from '@/components/brand/request-bubble';
@@ -14,9 +14,10 @@ import { SearchField } from '@/components/ui/search-field';
 import { PicksLockedModal } from '@/components/vote/picks-locked-modal';
 import { VoteConfirmedToast } from '@/components/vote/vote-confirmed-toast';
 import { VotesLeft } from '@/components/vote/votes-left';
-import { Spacing } from '@/constants/theme';
+import { BrandFonts, Spacing } from '@/constants/theme';
 import { useCountdownToCampusMidnight } from '@/hooks/use-countdown';
 import { categoriesWithTypes, useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
+import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
 
 const COLUMNS = 3;
@@ -35,6 +36,7 @@ function toGridCells(items: FoodType[]): (FoodType | null)[] {
 export default function VoteScreen() {
   const { voted: justVoted, left: leftParam } = useLocalSearchParams<{ voted?: string; left?: string }>();
   const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
+  const theme = useTheme();
   const { picks, left, refresh } = useTodayVote();
   const countdown = useCountdownToCampusMidnight(left === 0, refresh);
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -56,7 +58,18 @@ export default function VoteScreen() {
 
   return (
     <TabScreen>
-      <ScreenHeader title="What should go in the fridge next?" subtitle="Top your pick. You get 3 votes a day." />
+      <ScreenHeader
+        title="What should go in the fridge next?"
+        subtitle="Top your pick. You get 3 votes a day."
+        right={
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/vote/my-picks')}
+            style={({ pressed }) => [styles.myPicks, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
+            <ThemedText style={styles.myPicksText}>My Picks</ThemedText>
+          </Pressable>
+        }
+      />
       <View style={styles.filters}>
         <VotesLeft used={picks.length} />
         <SearchField value={query} onChangeText={setQuery} />
@@ -121,6 +134,20 @@ const styles = StyleSheet.create({
   },
   emptyCell: {
     flex: 1,
+  },
+  // Teal pill in the header's top-right, as in Voting.png
+  myPicks: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: 10,
+  },
+  myPicksText: {
+    fontFamily: BrandFonts.medium,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  pressed: {
+    opacity: 0.8,
   },
   noMatch: {
     textAlign: 'center',

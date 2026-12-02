@@ -31,7 +31,8 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : 'image'} // display-only without onPress (My Picks)
+      disabled={!onPress}
       accessibilityLabel={
         voted
           ? `${foodType.name}, your pick today`

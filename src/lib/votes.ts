@@ -2,7 +2,7 @@
 // each for a different food type, through the cast_vote RPC. Today's picks are the user's own vote rows for today;
 // a donation only marks rows cleared, so picks (and the daily limit) survive it.
 import type { FoodType } from '@/hooks/use-food-catalog';
-import { campusToday } from '@/lib/campus-date';
+import { addDays, campusToday } from '@/lib/campus-date';
 import { isNetworkError, type ErrorLike } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
@@ -36,6 +36,35 @@ export async function castVote(foodTypeId: string): Promise<void> {
   if (err.hint === 'already_voted') throw new VoteError('You’ve already voted today. Come back tomorrow!'); // older server
   if (err.hint === 'food_type_missing') throw new VoteError('This food type was removed. Please pick another.');
   throw new VoteError('Couldn’t save your vote. Please try again.');
+}
+
+export const HISTORY_DAYS = 30; // My Picks shows this many campus days, today included
+
+export type PickDay = { date: string; foodTypes: FoodType[] }; // one campus day of picks, in voting order
+
+type PickRow = { voted_on: string; food_type: FoodType | null };
+
+// The user's picks for the last HISTORY_DAYS campus days, newest day first. Each food type comes from the join, not
+// the catalog, so a pick whose type is hidden now still has its name and photo. undefined = couldn't load.
+export async function fetchMyPicks(userId: string): Promise<PickDay[] | undefined> {
+  const since = addDays(campusToday(), -(HISTORY_DAYS - 1));
+  const { data, error } = await supabase
+    .from('votes')
+    .select('voted_on, food_type:food_type_id (id, name, photo_path, category_id, is_official)')
+    .eq('user_id', userId)
+    .gte('voted_on', since)
+    .order('voted_on', { ascending: false })
+    .order('created_at');
+  if (error || !data) return undefined;
+
+  const days: PickDay[] = [];
+  for (const row of data as unknown as PickRow[]) {
+    if (!row.food_type) continue; // type deleted outright: nothing to show
+    const last = days[days.length - 1];
+    if (last?.date === row.voted_on) last.foodTypes.push(row.food_type);
+    else days.push({ date: row.voted_on, foodTypes: [row.food_type] });
+  }
+  return days;
 }
 
 // Current vote count per food type (votes since its last donation), for the Donation tab. null = couldn't load.
