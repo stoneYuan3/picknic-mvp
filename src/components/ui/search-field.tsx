@@ -37,7 +37,7 @@ export function SearchField({ value, onChangeText, placeholder = 'Search' }: Sea
           accessibilityState={{ busy: voice.listening }}
           onPress={() => (voice.listening ? voice.stop() : voice.start(onChangeText))}
           hitSlop={8}
-          style={({ pressed }) => pressed && styles.pressed}>
+          style={({ pressed }) => [styles.mic, pressed && styles.pressed]}>
           <Feather name="mic" size={20} color={voice.listening ? theme.primaryText : theme.text} />
         </Pressable>
       ) : null}
@@ -59,9 +59,13 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0, // a web <input> won't shrink below ~20 characters otherwise, pushing the mic off the pill
     paddingVertical: Spacing.two,
     fontFamily: BrandFonts.regular,
     fontSize: 16,
+  },
+  mic: {
+    flexShrink: 0,
   },
   pressed: {
     opacity: 0.7,
