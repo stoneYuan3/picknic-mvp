@@ -109,12 +109,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  // ScrollView defaults to flexShrink 1, so the list below squashed the chips (IMG_4723.png); same fix as CategoryChips
   chipsScroll: {
     flexGrow: 0,
+    flexShrink: 0,
   },
   chips: {
+    alignItems: 'center',
     gap: Spacing.three,
-    paddingBottom: Spacing.two,
+    paddingVertical: Spacing.two,
   },
   list: {
     gap: Spacing.four,
