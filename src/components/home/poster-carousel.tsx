@@ -8,6 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 // Promotional posters for the app (note-home.txt). Add one by dropping it in assets/images/ui/ and listing it here.
 const POSTERS: { source: number; label: string }[] = [
   { source: require('@/assets/images/ui/home-news-0.png'), label: 'PickNic: voting period active now!' },
+  { source: require('@/assets/images/ui/home-news-1.png'), label: 'New item: Orange Juice' },
 ];
 const ASPECT = 372 / 200; // poster artwork size
 

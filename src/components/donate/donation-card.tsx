@@ -1,7 +1,7 @@
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { DonationBanner } from '@/components/donate/donation-banner';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,8 +22,7 @@ type DonationCardProps = {
 };
 
 // One donated item (Donation – Review / Success mockups): "Your donation" + food type, then Category, Title,
-// Best before and Package rows. Edit links appear only where the review passes a handler. The mockup's header
-// gradient is left for later; it's a flat light teal for now.
+// Best before and Package rows. Edit links appear only where the review passes a handler.
 export function DonationCard({
   foodTypeName,
   category,
@@ -43,17 +42,7 @@ export function DonationCard({
   return (
     <View style={[styles.card, { borderColor: theme.primary, backgroundColor: theme.surface }]}>
       {top}
-      <View style={[styles.header, { backgroundColor: theme.inputFill }]}>
-        <View style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}>
-          {thumbUri ? <Image source={{ uri: thumbUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-        </View>
-        <View style={styles.headerText}>
-          <ThemedText type="small">Your donation</ThemedText>
-          <ThemedText style={styles.headerName} numberOfLines={2}>
-            {foodTypeName ?? 'Choose a food type'}
-          </ThemedText>
-        </View>
-      </View>
+      <DonationBanner foodTypeName={foodTypeName} thumbUri={thumbUri} />
 
       {gallery}
 
@@ -120,27 +109,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: Spacing.three,
     gap: Spacing.three,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: Spacing.two + Spacing.one,
-    borderRadius: 12,
-  },
-  thumb: {
-    width: 56,
-    height: 56,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  headerText: {
-    flex: 1,
-  },
-  headerName: {
-    fontFamily: BrandFonts.semiBold,
-    fontSize: 20,
-    lineHeight: 26,
   },
   rowWrap: {
     paddingVertical: Spacing.three,

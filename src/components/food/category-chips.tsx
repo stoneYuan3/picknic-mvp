@@ -8,14 +8,12 @@ type CategoryChipsProps = {
   categories: FoodCategory[];
   selectedId: string | null; // null = All
   onSelect: (categoryId: string | null) => void;
-  leading?: { id: string; name: string }[]; // extra chips before "All" (e.g. the Donation tab's Student Choice)
   showAll?: boolean; // false when picking a category rather than filtering (custom food type details)
 };
 
-// Horizontal filter chips: optional leading chips, then "All", then one per category
-export function CategoryChips({ categories, selectedId, onSelect, leading = [], showAll = true }: CategoryChipsProps) {
+// Horizontal filter chips: "All", then one per category
+export function CategoryChips({ categories, selectedId, onSelect, showAll = true }: CategoryChipsProps) {
   const options: { id: string | null; name: string }[] = [
-    ...leading,
     ...(showAll ? [{ id: null, name: 'All' }] : []),
     ...categories,
   ];

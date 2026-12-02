@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { fieldBox } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { campusToday } from '@/lib/campus-date';
@@ -40,9 +41,10 @@ export function ExpiryDateField({ value, onChange, invalid }: ExpiryDateFieldPro
       <Pressable
         accessibilityRole="button"
         onPress={() => setOpen((o) => !o)}
-        style={[styles.trigger, { backgroundColor: theme.inputFill, borderColor: invalid ? theme.danger : theme.inputFill }]}>
+        accessibilityLabel={value ? `Best-before date, ${value}` : 'Choose the best-before date'}
+        style={[fieldBox(theme, invalid), styles.trigger]}>
+        <ThemedText themeColor={value ? 'text' : 'textSecondary'}>{value ?? 'yyyy-mm-dd'}</ThemedText>
         <Feather name="calendar" size={18} color={theme.textSecondary} />
-        <ThemedText themeColor={value ? 'text' : 'textSecondary'}>{value ?? 'Choose a date'}</ThemedText>
       </Pressable>
       {open ? (
         <DateTimePicker
@@ -61,10 +63,8 @@ const styles = StyleSheet.create({
   trigger: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: Spacing.two,
-    minHeight: 52,
     paddingHorizontal: Spacing.four,
-    borderWidth: 1.5,
-    borderRadius: 999, // pill, like TextField
   },
 });

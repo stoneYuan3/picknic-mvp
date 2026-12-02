@@ -9,25 +9,35 @@ import { useTheme } from '@/hooks/use-theme';
 const MASCOT = require('@/assets/images/ui/mascot-happy.png');
 const ASPECT = 203 / 160; // source image size
 
+export type BubbleVariant = 'accent' | 'outline';
+
 type MascotProps = {
-  bubble?: ReactNode; // text (or content) of the yellow speech bubble, shown above-left of the basket
+  bubble?: ReactNode; // text (or content) of the speech bubble, shown above-left of the basket
+  bubbleVariant?: BubbleVariant; // accent: yellow (Home countdown, sign-in); outline: white with a teal border (Request)
   width?: number;
   height?: number; // defaults to the artwork's ratio; the image is contained within width × height
   style?: StyleProp<ViewStyle>;
 };
 
 // The PickNic basket mascot, optionally saying something
-export function Mascot({ bubble, width = 180, height = width / ASPECT, style }: MascotProps) {
+export function Mascot({ bubble, bubbleVariant = 'accent', width = 180, height = width / ASPECT, style }: MascotProps) {
   const theme = useTheme();
+  const bubbleColors =
+    bubbleVariant === 'outline'
+      ? { backgroundColor: theme.surface, borderColor: theme.primary, borderWidth: 1.5 }
+      : { backgroundColor: theme.accent };
 
   return (
     <View style={[styles.container, style]}>
       {bubble ? (
-        <View style={styles.bubbleColumn}>
-          <View style={[styles.bubble, { backgroundColor: theme.accent }]}>
-            {typeof bubble === 'string' ? <ThemedText type="small">{bubble}</ThemedText> : bubble}
-          </View>
-          <View style={[styles.dot, { backgroundColor: theme.accent }]} />
+        <View style={[styles.bubble, bubbleColors]}>
+          {typeof bubble === 'string' ? (
+            <ThemedText type="small" style={{ color: theme.text }}>
+              {bubble}
+            </ThemedText>
+          ) : (
+            bubble
+          )}
         </View>
       ) : null}
       <Image
@@ -47,23 +57,15 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
   },
-  bubbleColumn: {
+  // The bubble overlaps the basket's left edge a little (draft-2 Home.png / Donation.png)
+  bubble: {
     flexShrink: 1,
     alignSelf: 'flex-start',
-    alignItems: 'flex-end',
-    gap: Spacing.one,
-    marginRight: -Spacing.three, // the bubble's tail dot tucks in towards the basket
-  },
-  bubble: {
+    marginRight: -Spacing.three,
+    zIndex: 1,
     maxWidth: 220,
     borderRadius: 10,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-  },
-  dot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    marginRight: Spacing.three,
   },
 });

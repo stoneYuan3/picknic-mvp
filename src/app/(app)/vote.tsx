@@ -112,7 +112,7 @@ export default function VoteScreen() {
           )
         }
       />
-      <FloatingMascot bubble={<RequestBubble />} />
+      <FloatingMascot bubble={<RequestBubble />} bubbleVariant="outline" />
       {justVoted && justLeft > 0 ? <VoteConfirmedToast left={justLeft} onClose={closeVoteMessage} /> : null}
       {justVoted && justLeft === 0 ? (
         <PicksLockedModal

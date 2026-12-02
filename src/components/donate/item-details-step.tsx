@@ -1,14 +1,12 @@
-import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
+import { DonationBanner } from '@/components/donate/donation-banner';
 import { ExpiryDateField } from '@/components/donate/expiry-date-field';
 import { FormField } from '@/components/donate/form-field';
-import { ThemedText } from '@/components/themed-text';
 import { OptionToggle } from '@/components/ui/option-toggle';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import type { FoodType } from '@/hooks/use-food-catalog';
-import { useTheme } from '@/hooks/use-theme';
 import type { DonationDraft } from '@/lib/donations/types';
 import type { FieldErrors } from '@/lib/donations/validate';
 import { foodPhotoUrl } from '@/lib/food-photos';
@@ -69,21 +67,7 @@ export function ItemDetailsStep({ foodType, ...fields }: ItemDetailsStepProps) {
 }
 
 export function FoodTypeSummary({ foodType }: { foodType: FoodType }) {
-  const theme = useTheme();
-  const uri = foodPhotoUrl(foodType.photo_path);
-  return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-      <View style={[styles.thumb, { backgroundColor: theme.backgroundSelected }]}>
-        {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-      </View>
-      <View style={styles.cardText}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Your donation
-        </ThemedText>
-        <ThemedText type="smallBold">{foodType.name}</ThemedText>
-      </View>
-    </View>
-  );
+  return <DonationBanner foodTypeName={foodType.name} thumbUri={foodPhotoUrl(foodType.photo_path)} />;
 }
 
 const styles = StyleSheet.create({
@@ -92,21 +76,5 @@ const styles = StyleSheet.create({
   },
   fields: {
     gap: Spacing.four,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: 12,
-  },
-  thumb: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    overflow: 'hidden',
-  },
-  cardText: {
-    gap: Spacing.half,
   },
 });
