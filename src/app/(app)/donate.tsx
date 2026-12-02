@@ -1,7 +1,7 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { RequestBubble } from '@/components/brand/request-bubble';
@@ -21,13 +21,12 @@ const PICKS = 6;
 const ALSO_VOTED = 3;
 
 // Donation tab (draft-2 Donation.png): what students are asking for. The header (title to chips) stays pinned and
-// takes at most a third of the screen; only the lists scroll. "All" shows Student Picks (the top 6 by votes, then
+// is kept compact, about a third of a phone screen (sized to fit, never clipped); only the lists scroll. "All" shows Student Picks (the top 6 by votes, then
 // A–Z, 0 votes included, with vote pills) and Students Also Voted For (the next 3 that have votes, no pills;
 // "View more" lists every type). Empty slots show the mascot placeholder. A category chip or a search shows every
 // matching type A–Z, so any sealed item can be donated. Tapping a type starts the donate flow with it filled in.
 export default function DonateScreen() {
   const theme = useTheme();
-  const { height } = useWindowDimensions();
   const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
   const { counts: votes, loaded: votesLoaded } = useVoteCounts();
   const [categoryId, setCategoryId] = useState<string | null>(null); // null = All
@@ -50,7 +49,7 @@ export default function DonateScreen() {
 
   return (
     <TabScreen>
-      <View style={[styles.header, { maxHeight: height / 3 }]}>
+      <View style={styles.header}>
         <ThemedText type="title">Donation</ThemedText>
         <ThemedText style={styles.question}>What should go in the fridge next?</ThemedText>
         <ThemedText style={styles.subtitle} numberOfLines={2}>
@@ -107,8 +106,7 @@ export default function DonateScreen() {
 const styles = StyleSheet.create({
   header: {
     gap: Spacing.one,
-    paddingTop: Spacing.three,
-    overflow: 'hidden',
+    paddingTop: Spacing.two,
   },
   question: {
     fontFamily: BrandFonts.semiBold,
@@ -116,11 +114,11 @@ const styles = StyleSheet.create({
     lineHeight: 24,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   search: {
-    paddingTop: Spacing.two,
+    paddingTop: Spacing.one,
   },
   content: {
     gap: Spacing.three,
