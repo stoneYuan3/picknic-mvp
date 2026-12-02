@@ -74,9 +74,8 @@ export async function fetchVoteCounts(): Promise<Record<string, number> | null> 
   return Object.fromEntries((data as { food_type_id: string; votes: number }[]).map((r) => [r.food_type_id, r.votes]));
 }
 
-// Food types with votes, most voted first (ties A–Z): the Donation tab's Student Picks and its "View more" page
-export function byVotes(foodTypes: FoodType[], votes: Record<string, number>): FoodType[] {
-  return foodTypes
-    .filter((t) => (votes[t.id] ?? 0) > 0)
-    .sort((a, b) => (votes[b.id] ?? 0) - (votes[a.id] ?? 0) || a.name.localeCompare(b.name));
+// Every food type, most voted first, then A–Z (types with no votes included): the Donation tab's Student Picks
+// and Students Also Voted For, and its "View more" page
+export function rankByVotes(foodTypes: FoodType[], votes: Record<string, number>): FoodType[] {
+  return [...foodTypes].sort((a, b) => (votes[b.id] ?? 0) - (votes[a.id] ?? 0) || a.name.localeCompare(b.name));
 }

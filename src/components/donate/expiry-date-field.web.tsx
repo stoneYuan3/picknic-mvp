@@ -23,15 +23,17 @@ export function ExpiryDateField({ value, onChange, invalid }: ExpiryDateFieldPro
         if (event.target.value) onChange(event.target.value);
       }}
       style={{
+        // Same box as fieldBox() in text-field.tsx, written as CSS
         minHeight: 52,
         padding: '0 24px',
         borderRadius: 999,
-        border: `1.5px solid ${invalid ? theme.danger : theme.inputFill}`,
-        background: theme.inputFill,
-        color: theme.text,
+        border: `1px solid ${invalid ? theme.danger : theme.line}`,
+        background: theme.surface,
+        boxShadow: `0 3px 0 ${invalid ? theme.danger : theme.primary}, 0 4px 10px rgba(0, 0, 0, 0.06)`,
+        color: value ? theme.text : theme.textSecondary,
         fontFamily: BrandFonts.regular,
         fontSize: 16,
-        colorScheme: 'light dark',
+        colorScheme: 'light',
       }}
     />
   );

@@ -1,7 +1,7 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { RequestBubble } from '@/components/brand/request-bubble';
@@ -15,35 +15,33 @@ import { BrandFonts, Spacing } from '@/constants/theme';
 import { categoriesWithTypes, useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { useVoteCounts } from '@/hooks/use-vote-counts';
-import { byVotes } from '@/lib/votes';
+import { rankByVotes } from '@/lib/votes';
 
 const PICKS = 6;
 const ALSO_VOTED = 3;
-const STUDENT_CHOICE = 'student-choice'; // chip id; "All" is null and categories use their ids
 
-// Donation tab (donation-page.png, donation notes): what students are asking for. Chips: Student Choice (Student
-// Picks = top 6 by votes, Students Also Voted For = next 3, "View more" lists every voted type), All (every type
-// A–Z) and one per category. Student Choice is the default, or All when nobody has voted. Search shows every
-// matching type A–Z, so any sealed item can be donated. Every tile shows its votes ("No votes" in grey). Tapping
-// a type starts the donate flow with it filled in.
+// Donation tab (draft-2 Donation.png): what students are asking for. The header (title to chips) stays pinned and
+// takes at most a third of the screen; only the lists scroll. "All" shows Student Picks (the top 6 by votes, then
+// A–Z, 0 votes included, with vote pills) and Students Also Voted For (the next 3 that have votes, no pills;
+// "View more" lists every type). Empty slots show the mascot placeholder. A category chip or a search shows every
+// matching type A–Z, so any sealed item can be donated. Tapping a type starts the donate flow with it filled in.
 export default function DonateScreen() {
   const theme = useTheme();
+  const { height } = useWindowDimensions();
   const { categories, foodTypes, loading, error, reload } = useFoodCatalog();
   const { counts: votes, loaded: votesLoaded } = useVoteCounts();
-  const [chosen, setChosen] = useState<string | null | undefined>(undefined); // undefined: not picked yet
+  const [categoryId, setCategoryId] = useState<string | null>(null); // null = All
   const [query, setQuery] = useState('');
 
-  const voted = byVotes(foodTypes, votes);
-  const picks = voted.slice(0, PICKS);
-  const alsoVoted = voted.slice(PICKS, PICKS + ALSO_VOTED);
-
-  // Until the donor picks a chip: Student Choice if anyone has voted, else All (decided once the counts are known)
-  const filter = chosen !== undefined ? chosen : voted.length > 0 ? STUDENT_CHOICE : null;
-  const waitingForVotes = chosen === undefined && !votesLoaded;
+  const ranked = rankByVotes(foodTypes, votes);
+  const picks = ranked.slice(0, PICKS);
+  const alsoVoted = ranked
+    .slice(PICKS)
+    .filter((t) => (votes[t.id] ?? 0) > 0)
+    .slice(0, ALSO_VOTED);
 
   const needle = query.trim().toLowerCase();
-  const categoryId = filter && filter !== STUDENT_CHOICE ? filter : null;
-  const showStudentChoice = filter === STUDENT_CHOICE && !needle;
+  const showSections = !categoryId && !needle;
   const matches = foodTypes.filter(
     (t) => (!categoryId || t.category_id === categoryId) && (!needle || t.name.toLowerCase().includes(needle)),
   );
@@ -52,26 +50,22 @@ export default function DonateScreen() {
 
   return (
     <TabScreen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.header}>
-          <ThemedText type="title">Donation</ThemedText>
-          <ThemedText style={styles.question}>What should go in the fridge next?</ThemedText>
-          <ThemedText style={styles.subtitle}>
-            See what students are requesting most, or share any sealed item you have.
-          </ThemedText>
+      <View style={[styles.header, { maxHeight: height / 3 }]}>
+        <ThemedText type="title">Donation</ThemedText>
+        <ThemedText style={styles.question}>What should go in the fridge next?</ThemedText>
+        <ThemedText style={styles.subtitle} numberOfLines={2}>
+          See what students are requesting most, or share any sealed item you have.
+        </ThemedText>
+        <View style={styles.search}>
+          <SearchField value={query} onChangeText={setQuery} />
         </View>
+        <CategoryChips categories={categoriesWithTypes(categories, foodTypes)} selectedId={categoryId} onSelect={setCategoryId} />
+      </View>
 
-        <SearchField value={query} onChangeText={setQuery} />
-        <CategoryChips
-          categories={categoriesWithTypes(categories, foodTypes)}
-          leading={[{ id: STUDENT_CHOICE, name: 'Student Choice' }]}
-          selectedId={waitingForVotes ? STUDENT_CHOICE : filter}
-          onSelect={setChosen}
-        />
-
-        {foodTypes.length === 0 || waitingForVotes ? (
-          <CatalogState loading={loading || waitingForVotes} error={error} empty={!loading && !error} onRetry={reload} />
-        ) : !showStudentChoice ? (
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {foodTypes.length === 0 || (showSections && !votesLoaded) ? (
+          <CatalogState loading={loading || !votesLoaded} error={error} empty={!loading && !error} onRetry={reload} />
+        ) : !showSections ? (
           matches.length > 0 ? (
             <FoodTypeGrid foodTypes={matches} votes={votes} onSelect={donate} />
           ) : (
@@ -79,64 +73,62 @@ export default function DonateScreen() {
               No food types match your search.
             </ThemedText>
           )
-        ) : picks.length === 0 ? (
-          <ThemedText themeColor="textSecondary" style={[styles.center, styles.noVotes]}>
-            Nobody has voted yet, check back later.
-          </ThemedText>
         ) : (
           <>
             <View style={styles.section}>
               <ThemedText style={styles.sectionTitle}>Student Picks</ThemedText>
-              <FoodTypeGrid foodTypes={picks} votes={votes} onSelect={donate} />
+              <FoodTypeGrid foodTypes={picks} votes={votes} onSelect={donate} slots={PICKS} />
             </View>
-            {alsoVoted.length > 0 ? (
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <ThemedText style={styles.sectionTitle}>Students Also Voted For</ThemedText>
-                  <Pressable
-                    accessibilityRole="link"
-                    accessibilityLabel="View more voted food types"
-                    onPress={() => router.push('/donate/voted')}
-                    hitSlop={8}
-                    style={styles.viewMore}>
-                    <ThemedText themeColor="primaryText" style={styles.viewMoreText}>
-                      View more
-                    </ThemedText>
-                    <Feather name="arrow-right" size={18} color={theme.primaryText} />
-                  </Pressable>
-                </View>
-                <FoodTypeGrid foodTypes={alsoVoted} votes={votes} onSelect={donate} />
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <ThemedText style={styles.sectionTitle}>Students Also Voted For</ThemedText>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel="View more food types"
+                  onPress={() => router.push('/donate/voted')}
+                  hitSlop={8}
+                  style={styles.viewMore}>
+                  <ThemedText themeColor="primaryText" style={styles.viewMoreText}>
+                    View more
+                  </ThemedText>
+                  <Feather name="arrow-right" size={18} color={theme.primaryText} />
+                </Pressable>
               </View>
-            ) : null}
+              <FoodTypeGrid foodTypes={alsoVoted} onSelect={donate} slots={ALSO_VOTED} />
+            </View>
           </>
         )}
       </ScrollView>
-      <FloatingMascot bubble={<RequestBubble />} />
+      <FloatingMascot bubble={<RequestBubble />} bubbleVariant="outline" />
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    gap: Spacing.three,
-    paddingTop: Spacing.three,
-    paddingBottom: MASCOT_CLEARANCE,
-  },
   header: {
-    gap: Spacing.two,
+    gap: Spacing.one,
+    paddingTop: Spacing.three,
+    overflow: 'hidden',
   },
   question: {
-    fontFamily: BrandFonts.medium,
-    fontSize: 22,
-    lineHeight: 30,
-  },
-  subtitle: {
-    fontSize: 16,
+    fontFamily: BrandFonts.semiBold,
+    fontSize: 18,
     lineHeight: 24,
   },
-  section: {
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  search: {
+    paddingTop: Spacing.two,
+  },
+  content: {
     gap: Spacing.three,
     paddingTop: Spacing.two,
+    paddingBottom: MASCOT_CLEARANCE,
+  },
+  section: {
+    gap: Spacing.two + Spacing.one,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -147,8 +139,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     flexShrink: 1,
     fontFamily: BrandFonts.semiBold,
-    fontSize: 22,
-    lineHeight: 30,
+    fontSize: 20,
+    lineHeight: 28,
   },
   viewMore: {
     flexDirection: 'row',
@@ -163,9 +155,5 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
     paddingVertical: Spacing.four,
-  },
-  // Centred in the space the vote sections would fill
-  noVotes: {
-    paddingVertical: Spacing.six * 2,
   },
 });

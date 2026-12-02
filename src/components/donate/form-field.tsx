@@ -18,7 +18,7 @@ export function FormField({ label, required, badge, helper, error, onLayout, chi
   return (
     <View style={styles.field} onLayout={onLayout}>
       <View style={styles.labelRow}>
-        <ThemedText themeColor="textSecondary" style={styles.label}>
+        <ThemedText themeColor="fieldLabel" style={styles.label}>
           {label}
           {required ? <ThemedText themeColor="danger"> *</ThemedText> : null}
         </ThemedText>
@@ -50,8 +50,8 @@ const styles = StyleSheet.create({
   },
   // Same label style as TextField, so every form field reads alike
   label: {
-    fontFamily: BrandFonts.medium,
-    fontSize: 16,
-    lineHeight: 22,
+    fontFamily: BrandFonts.semiBold,
+    fontSize: 14,
+    lineHeight: 20,
   },
 });

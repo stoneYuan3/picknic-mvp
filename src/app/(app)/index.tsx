@@ -3,6 +3,7 @@ import { Link, router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
+import { AllCaughtUpCard } from '@/components/home/all-caught-up-card';
 import { DonationTile } from '@/components/home/donation-tile';
 import { PosterCarousel } from '@/components/home/poster-carousel';
 import { NotificationPrompt } from '@/components/notification-prompt';
@@ -10,18 +11,21 @@ import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
+import { PlaceholderTile } from '@/components/ui/placeholder-tile';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { formatCountdown, useCountdownToCampusMidnight } from '@/hooks/use-countdown';
 import { useFridgeFeed } from '@/hooks/use-fridge-feed';
 import { useNotifications } from '@/hooks/use-notifications';
-import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
+import { addDays, campusToday } from '@/lib/campus-date';
 import type { FeedItem } from '@/lib/donations/feed';
 
 const BELL = require('@/assets/images/ui/notification-bell.svg');
+const BELL_UNREAD = require('@/assets/images/ui/notification-bell-active.svg'); // same bell with a red dot
 const COLUMNS = 3;
 const RECENT_COUNT = 3;
 const QUICK_PICK_COUNT = 6;
+const QUICK_PICK_DAYS = 7; // "close to expiry": best before within this many days from today
 
 // Pads with null up to `slots`, so a row always has the same number of cells and tiles keep their width
 function padRow(items: FeedItem[], slots: number): (FeedItem | null)[] {
@@ -40,19 +44,22 @@ function bestBefore(date: string): string {
   return `Best before ${day}`;
 }
 
-// Home (home.png, note-home.txt): posters, the 3 most recent donations and the 6 closest to expiry.
+// Home (home.png, note-home.txt, draft-2 Home.png): posters, the 3 most recent donations (empty slots show the
+// mascot placeholder) and up to 6 whose best-before is within a week, soonest first ("All Caught up!" when none).
 // Everything comes from the cached Fridge feed, so it shows offline too.
 export default function HomeScreen() {
   const { items, photoUrls, error, offline, reload } = useFridgeFeed();
   const { left: votesLeft, refresh: refreshVote } = useTodayVote();
   const countdown = useCountdownToCampusMidnight(votesLeft === 0, refreshVote);
   const { unreadCount } = useNotifications();
-  const theme = useTheme();
 
   const recent = items.slice(0, RECENT_COUNT);
-  // Older saved copies of the feed have no expires_on: they go last
-  const quickPick = [...items]
-    .sort((a, b) => (a.expires_on ?? '9999').localeCompare(b.expires_on ?? '9999'))
+  // YYYY-MM-DD compares as text. Older saved copies of the feed have no expires_on: they're left out.
+  const today = campusToday();
+  const soon = addDays(today, QUICK_PICK_DAYS);
+  const quickPick = items
+    .filter((item): item is FeedItem & { expires_on: string } => !!item.expires_on && item.expires_on >= today && item.expires_on <= soon)
+    .sort((a, b) => a.expires_on.localeCompare(b.expires_on))
     .slice(0, QUICK_PICK_COUNT);
 
   const open = (item: FeedItem) => router.push({ pathname: '/donation/[id]', params: { id: item.id } });
@@ -69,8 +76,7 @@ export default function HomeScreen() {
               onPress={() => router.push('/notifications')}
               hitSlop={8}
               style={({ pressed }) => pressed && styles.pressed}>
-              <Image source={BELL} style={styles.bell} contentFit="contain" />
-              {unreadCount > 0 ? <View style={[styles.bellDot, { backgroundColor: theme.accent }]} /> : null}
+              <Image source={unreadCount > 0 ? BELL_UNREAD : BELL} style={styles.bell} contentFit="contain" />
             </Pressable>
           }
         />
@@ -99,12 +105,11 @@ export default function HomeScreen() {
             </Link>
           </View>
           <View style={styles.row}>
-            {/* Empty slots stay blank so the tiles keep a third of the width */}
             {padRow(recent, RECENT_COUNT).map((item, i) =>
               item ? (
                 <DonationTile key={item.id} item={item} photoUrl={photoOf(item)} onPress={() => open(item)} />
               ) : (
-                <View key={`blank-${i}`} style={styles.blank} />
+                <PlaceholderTile key={`placeholder-${i}`} caption="The fridge is quiet right now!" />
               ),
             )}
           </View>
@@ -113,6 +118,8 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <ThemedText style={styles.sectionTitle}>Quick Pick</ThemedText>
           <ThemedText>Food is getting expired soon. Grab what you need and share with your friend.</ThemedText>
+          {quickPick.length === 0 ? <AllCaughtUpCard /> : null}
+          {/* A short last row stays blank (no placeholders) so the tiles keep a third of the width */}
           {rows(padRow(quickPick, Math.ceil(quickPick.length / COLUMNS) * COLUMNS)).map((row, r) => (
             <View key={r} style={styles.row}>
               {row.map((item, i) =>
@@ -148,17 +155,8 @@ const styles = StyleSheet.create({
     paddingBottom: MASCOT_CLEARANCE,
   },
   bell: {
-    width: 30,
-    height: 34,
-  },
-  // Yellow unread dot on the bell, same colour as the dots on unread notification cards
-  bellDot: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 40,
+    height: 40,
   },
   pressed: {
     opacity: 0.7,
