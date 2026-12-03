@@ -75,7 +75,7 @@ export function StudySessionCard() {
           <ThemedText type="small" themeColor={failed ? 'danger' : 'textSecondary'} style={styles.waitingText}>
             {study.uploading
               ? `Uploading ${study.waiting} events…`
-              : `${study.waiting} events waiting to upload${failed ? ' (no connection?)' : ''}`}
+              : `${study.waiting} events waiting to upload${failed && study.lastError ? `. Upload failed: ${study.lastError}` : ''}`}
           </ThemedText>
           <Button title="Retry" variant="secondary" loading={study.uploading} onPress={retry} />
         </View>

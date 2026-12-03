@@ -5,6 +5,7 @@
 // by StudySync. Nothing is recorded without an active session. No typed text or photos: names, steps, ids, counts.
 import { randomUUID } from 'expo-crypto';
 
+import { isNetworkError, type ErrorLike } from '@/lib/errors';
 import { getKV, setKV } from '@/lib/local-db';
 import { supabase } from '@/lib/supabase';
 
@@ -54,6 +55,7 @@ export type StudyState = {
   active: ActiveSession | null;
   waiting: number; // events not uploaded yet
   uploading: boolean;
+  lastError: string | null; // why the last upload failed, for the facilitator (null after a success)
 };
 
 // ---------- state (in memory, saved to local storage on every change) ----------
@@ -64,6 +66,7 @@ let queue: Queue = { events: [], sessions: [] };
 let loaded = false;
 let loading: Promise<void> | null = null;
 let uploading = false;
+let lastError: string | null = null;
 let state: StudyState = snapshot();
 const listeners = new Set<() => void>();
 
@@ -77,6 +80,7 @@ function snapshot(): StudyState {
     active,
     waiting: queue.events.length,
     uploading,
+    lastError,
   };
 }
 
@@ -209,7 +213,7 @@ export async function flushStudy(): Promise<boolean> {
     while (queue.events.length > 0) {
       const batch = queue.events.slice(0, BATCH);
       const { error } = await supabase.from('ux_events').upsert(batch, { onConflict: 'id', ignoreDuplicates: true });
-      if (error) return false;
+      if (error) return failed(error);
       const sent = new Set(batch.map((row) => row.id));
       queue = { ...queue, events: queue.events.filter((row) => !sent.has(row.id)) };
       save([QUEUE_KEY, queue]);
@@ -217,13 +221,24 @@ export async function flushStudy(): Promise<boolean> {
     }
     if (queue.sessions.length > 0) {
       const { error } = await supabase.from('ux_sessions').upsert(queue.sessions, { onConflict: 'id', ignoreDuplicates: true });
-      if (error) return false;
+      if (error) return failed(error);
       queue = { ...queue, sessions: [] };
       save([QUEUE_KEY, queue]);
     }
+    lastError = null;
     return true;
+  } catch (error) {
+    return failed(error as ErrorLike);
   } finally {
     uploading = false;
     changed();
   }
+}
+
+// Keeps the reason for the facilitator: offline, or the server refused (e.g. a missing table grant, 42501)
+function failed(error: ErrorLike): false {
+  lastError = isNetworkError(error)
+    ? 'No connection.'
+    : `${error.message ?? 'The server refused the upload.'}${error.code ? ` (${error.code})` : ''}`;
+  return false;
 }
