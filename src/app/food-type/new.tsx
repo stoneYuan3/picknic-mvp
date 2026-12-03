@@ -1,10 +1,11 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StaticNavBar } from '@/components/app-tabs';
 import { FormField } from '@/components/donate/form-field';
 import { PhotoStep, type PhotoStepHandle } from '@/components/donate/photo-step';
 import { StepProgress } from '@/components/donate/step-progress';
@@ -14,7 +15,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { OptionToggle } from '@/components/ui/option-toggle';
 import { TextField } from '@/components/ui/text-field';
-import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, NavBumpOverhang, Spacing } from '@/constants/theme';
 import { refreshFoodCatalog, useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { foodPhotoUrl } from '@/lib/food-photos';
@@ -48,6 +49,8 @@ const emptyInput = (): FoodTypeInput => ({
 // More. Needs internet: the type is created on "Submit Request" and is live for everyone straight away.
 // Plan: #doc/claude-plans/custom-food-types.md
 export default function RequestFoodTypeScreen() {
+  // The tab the Request button was pressed on, highlighted in the nav bar
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const theme = useTheme();
   const { categories, foodTypes } = useFoodCatalog();
   const photoStep = useRef<PhotoStepHandle>(null);
@@ -116,7 +119,8 @@ export default function RequestFoodTypeScreen() {
 
   return (
     <ThemedView style={styles.fill}>
-      <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
+      {/* The nav bar handles the bottom safe area */}
+      <SafeAreaView style={styles.fill} edges={['top']}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
             {step !== 3 ? (
@@ -239,6 +243,8 @@ export default function RequestFoodTypeScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      {/* Interactive: a tab leaves the form at once; nothing is created until "Submit Request" */}
+      <StaticNavBar active={from === 'vote' ? 'vote' : 'donate'} />
     </ThemedView>
   );
 }
@@ -360,9 +366,11 @@ const styles = StyleSheet.create({
     minHeight: 96,
     textAlignVertical: 'top',
   },
+  // The nav bar's bump rises NavBumpOverhang above the bar, so the buttons sit clear of it
   footer: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + Spacing.one,
+    paddingTop: Spacing.two + Spacing.one,
+    paddingBottom: Spacing.two + Spacing.one + NavBumpOverhang,
   },
   footerInner: {
     width: '100%',

@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MascotLayerHost, MascotLayerProvider } from '@/components/brand/mascot-layer';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, MaxContentWidth, NavBarHeight, NavBumpOverhang } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,6 +21,15 @@ const ICONS = {
     active: require('@/assets/images/ui/icon-profile-active.svg'),
   },
 };
+type TabName = keyof typeof ICONS;
+
+const TABS: { name: TabName; href: '/' | '/vote' | '/donate' | '/profile'; label: string }[] = [
+  { name: 'home', href: '/', label: 'Home' },
+  { name: 'vote', href: '/vote', label: 'Vote' },
+  { name: 'donate', href: '/donate', label: 'Donation' },
+  { name: 'profile', href: '/profile', label: 'Profile' },
+];
+
 const BUMP = require('@/assets/images/ui/nav-active-bg.png');
 
 const BUMP_WIDTH = 100;
@@ -27,28 +38,43 @@ const ICON_SIZE = 24;
 const ACTIVE_ICON_LIFT = 30; // the active icon's bottom sits this far above the teal bar, inside the bump
 
 // Bottom nav from the UI overhaul (nav-bar.png): teal bar, cream icons; the active tab sits in a cream bump that
-// rises above the bar, with a navy icon and label. One bar for web and native.
+// rises above the bar, with a navy icon and label. One bar for web and native. The focused screen's floating
+// mascot is drawn after the bar (MascotLayerHost), so the basket and its bubble sit above the bump.
 export default function AppTabs() {
   return (
-    <Tabs style={styles.tabs}>
-      <TabSlot style={styles.slot} />
-      <TabList asChild>
-        <BottomNav>
-          <TabTrigger name="home" href="/" asChild>
-            <NavButton icon="home" label="Home" />
-          </TabTrigger>
-          <TabTrigger name="vote" href="/vote" asChild>
-            <NavButton icon="vote" label="Vote" />
-          </TabTrigger>
-          <TabTrigger name="donate" href="/donate" asChild>
-            <NavButton icon="donate" label="Donation" />
-          </TabTrigger>
-          <TabTrigger name="profile" href="/profile" asChild>
-            <NavButton icon="profile" label="Profile" />
-          </TabTrigger>
-        </BottomNav>
-      </TabList>
-    </Tabs>
+    <MascotLayerProvider>
+      <Tabs style={styles.tabs}>
+        <TabSlot style={styles.slot} />
+        <TabList asChild>
+          <BottomNav>
+            {TABS.map((tab) => (
+              <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+                <NavButton icon={tab.name} label={tab.label} />
+              </TabTrigger>
+            ))}
+          </BottomNav>
+        </TabList>
+        <MascotLayerHost />
+      </Tabs>
+    </MascotLayerProvider>
+  );
+}
+
+// The same bar on full-screen forms outside the tabs (donation form, Request form). Fully interactive: any tab,
+// the highlighted one included, leaves the form at once and opens that tab.
+export function StaticNavBar({ active }: { active: TabName }) {
+  return (
+    <BottomNav>
+      {TABS.map((tab) => (
+        <NavButton
+          key={tab.name}
+          icon={tab.name}
+          label={tab.label}
+          isFocused={tab.name === active}
+          onPress={() => router.navigate(tab.href)}
+        />
+      ))}
+    </BottomNav>
   );
 }
 
@@ -66,7 +92,7 @@ function BottomNav({ children, style, ...props }: TabListProps) {
   );
 }
 
-type NavButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { icon: keyof typeof ICONS; label: string };
+type NavButtonProps = Omit<TabTriggerSlotProps, 'ref'> & { icon: TabName; label: string };
 
 function NavButton({ icon, label, isFocused, ...props }: NavButtonProps) {
   const theme = useTheme();
@@ -77,7 +103,7 @@ function NavButton({ icon, label, isFocused, ...props }: NavButtonProps) {
       accessibilityRole="tab"
       accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}
-      style={({ pressed }) => [styles.navButton, pressed && !isFocused && styles.pressed]}>
+      style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}>
       {isFocused ? (
         <>
           <Image source={BUMP} style={styles.bump} contentFit="fill" accessible={false} />

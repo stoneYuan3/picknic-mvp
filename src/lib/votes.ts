@@ -42,6 +42,27 @@ export const HISTORY_DAYS = 30; // My Picks shows this many campus days, today i
 
 export type PickDay = { date: string; foodTypes: FoodType[] }; // one campus day of picks, in voting order
 
+export const TOP_PICK_DAYS = 7; // My Picks' "Your Top Pick" looks at this many campus days, today included
+export const TOP_PICK_MIN = 3; // ...and shows once one food type has this many votes in them ("3+ times")
+
+// The food type the user voted for most over the last TOP_PICK_DAYS campus days, if it reached TOP_PICK_MIN votes.
+// days is newest first (fetchMyPicks), so on a tie the type voted for most recently wins.
+export function topPick(days: PickDay[]): FoodType | null {
+  const since = addDays(campusToday(), -(TOP_PICK_DAYS - 1));
+  const counts = new Map<string, { foodType: FoodType; votes: number }>();
+  for (const day of days) {
+    if (day.date < since) continue;
+    for (const foodType of day.foodTypes) {
+      const entry = counts.get(foodType.id) ?? { foodType, votes: 0 };
+      entry.votes += 1;
+      counts.set(foodType.id, entry);
+    }
+  }
+  let best: { foodType: FoodType; votes: number } | null = null;
+  for (const entry of counts.values()) if (!best || entry.votes > best.votes) best = entry; // first seen = most recent
+  return best && best.votes >= TOP_PICK_MIN ? best.foodType : null;
+}
+
 type PickRow = { voted_on: string; food_type: FoodType | null };
 
 // The user's picks for the last HISTORY_DAYS campus days, newest day first. Each food type comes from the join, not

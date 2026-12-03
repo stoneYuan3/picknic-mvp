@@ -57,12 +57,12 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
   },
-  // The bubble overlaps the basket's left edge a little (draft-2 Home.png / Donation.png)
+  // The bubble overlaps the basket's left edge a little (draft-2 Home.png / Donation.png); the basket, rendered
+  // after it, is drawn on top of the overlap
   bubble: {
     flexShrink: 1,
     alignSelf: 'flex-start',
     marginRight: -Spacing.three,
-    zIndex: 1,
     maxWidth: 220,
     borderRadius: 10,
     paddingHorizontal: Spacing.three,

@@ -8,10 +8,13 @@ import { useTheme } from '@/hooks/use-theme';
 
 const MASCOT = require('@/assets/images/ui/mascot-happy.png');
 const MASCOT_ASPECT = 203 / 160; // source image size
-const AUTO_CLOSE_MS = 2500;
+const MASCOT_WIDTH = 170;
+const MASCOT_POKE = 28; // how far the basket's handle rises above the card
+const AUTO_CLOSE_MS = 3000;
 
-// Right after a vote that leaves some votes for today (new-vote-ui/Voting-5.png): "Vote confirmed! You have
-// 2 votes left today." over the big mascot. Closes on a tap or by itself.
+// Right after a vote that leaves some votes for today (draft-2-1202 vote-delay-screen.png): "Vote confirmed! You
+// have 2 votes left today." on a cream card with a teal bottom edge, the basket on its right poking out of the top.
+// Shows for a few seconds and closes itself, or sooner on a tap anywhere; then the user can vote again.
 export function VoteConfirmedToast({ left, onClose }: { left: number; onClose: () => void }) {
   const theme = useTheme();
 
@@ -23,28 +26,30 @@ export function VoteConfirmedToast({ left, onClose }: { left: number; onClose: (
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close">
-        <View style={[styles.card, { backgroundColor: theme.surface }]} accessibilityLiveRegion="polite">
-          <ThemedText style={styles.text}>
-            Vote confirmed! You have{' '}
-            <ThemedText style={[styles.text, { color: theme.accentOrange }]}>
-              {left} {left === 1 ? 'vote' : 'votes'} left
-            </ThemedText>{' '}
-            today.
-          </ThemedText>
+        <View style={styles.frame}>
+          <View
+            style={[styles.card, { backgroundColor: theme.background, borderBottomColor: theme.primary }]}
+            accessibilityLiveRegion="polite">
+            <ThemedText style={styles.text}>
+              Vote confirmed! You have{' '}
+              <ThemedText style={[styles.text, { color: theme.accentOrange }]}>
+                {left} {left === 1 ? 'vote' : 'votes'} left
+              </ThemedText>{' '}
+              today.
+            </ThemedText>
+          </View>
+          <Image
+            source={MASCOT}
+            style={styles.mascot}
+            contentFit="contain"
+            accessibilityIgnoresInvertColors
+            accessible={false}
+          />
         </View>
-        <Image
-          source={MASCOT}
-          style={styles.mascot}
-          contentFit="contain"
-          accessibilityIgnoresInvertColors
-          accessible={false}
-        />
       </Pressable>
     </Modal>
   );
 }
-
-const MASCOT_WIDTH = 300;
 
 const styles = StyleSheet.create({
   backdrop: {
@@ -52,26 +57,33 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: Spacing.four,
+    padding: Spacing.three,
   },
-  card: {
+  frame: {
     width: '100%',
     maxWidth: 400,
+  },
+  // Text on the left ~60%; the rest is left for the basket
+  card: {
+    minHeight: MASCOT_WIDTH / MASCOT_ASPECT - MASCOT_POKE,
+    justifyContent: 'center',
     borderRadius: 20,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.four,
-    zIndex: 1,
+    borderBottomWidth: 6,
+    paddingVertical: Spacing.three,
+    paddingLeft: Spacing.four,
+    paddingRight: MASCOT_WIDTH - Spacing.three, // the basket's transparent edge may overlap the text a little
   },
   text: {
     fontFamily: BrandFonts.semiBold,
     fontSize: 22,
-    lineHeight: 32,
-    textAlign: 'center',
+    lineHeight: 30,
   },
-  // The basket peeks out from under the card, as in the mockup
+  // Drawn over the card's right side, its handle poking above the top edge
   mascot: {
+    position: 'absolute',
+    right: -Spacing.one,
+    top: -MASCOT_POKE,
     width: MASCOT_WIDTH,
     height: MASCOT_WIDTH / MASCOT_ASPECT,
-    marginTop: -Spacing.three,
   },
 });

@@ -4,17 +4,20 @@ import { FoodTypeGrid } from '@/components/food/food-type-grid';
 import { PageScreen } from '@/components/page-screen';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { BrandFonts, Spacing } from '@/constants/theme';
+import { TopPickCard } from '@/components/vote/top-pick-card';
+import { Spacing } from '@/constants/theme';
 import { useMyPicks } from '@/hooks/use-my-picks';
 import { useTheme } from '@/hooks/use-theme';
 import { campusDayLabel } from '@/lib/campus-date';
-import { HISTORY_DAYS } from '@/lib/votes';
+import { HISTORY_DAYS, topPick } from '@/lib/votes';
 
 // My Picks (new-vote-ui/my-pick.png): the student's votes for the last 30 campus days, grouped by day ("Today",
 // "Yesterday", "29 Nov"), newest first. Opened from the Vote page's "My Picks" button. Tiles are display only.
+// On top, "Your Top Pick" (draft-2-1202 my-picks.png) once one type has 3+ votes in the last 7 days.
 export default function MyPicksScreen() {
   const theme = useTheme();
   const { days, loading, offline, reload } = useMyPicks();
+  const top = topPick(days);
 
   return (
     <PageScreen title="My Picks" fallback="/vote">
@@ -24,6 +27,8 @@ export default function MyPicksScreen() {
             You’re offline. Showing your picks from the last time you were connected.
           </ThemedText>
         ) : null}
+
+        {top ? <TopPickCard name={top.name} /> : null}
 
         {days.map((day) => (
           <View key={day.date} style={styles.section}>
@@ -63,9 +68,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   day: {
-    fontFamily: BrandFonts.medium,
-    fontSize: 20,
-    lineHeight: 28,
+    fontSize: 24,
+    lineHeight: 32,
   },
   empty: {
     gap: Spacing.three,

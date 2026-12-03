@@ -5,17 +5,18 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StaticNavBar } from '@/components/app-tabs';
 import { DonationReview } from '@/components/donate/donation-review';
 import { EditStepModal } from '@/components/donate/edit-step-modal';
 import { ItemDetailsStep } from '@/components/donate/item-details-step';
 import { LabelPhotosStep } from '@/components/donate/label-photos-step';
 import { PhotoStep, type PhotoStepHandle } from '@/components/donate/photo-step';
 import { ShareAnotherButton } from '@/components/donate/share-another-button';
-import { StepProgress } from '@/components/donate/step-progress';
+import { DONATION_GRADIENTS, StepProgress } from '@/components/donate/step-progress';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
-import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, NavBumpOverhang, Spacing } from '@/constants/theme';
 import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { isEmptyDraft, photoOf, STEP_COPY, STEPS, withPhoto, type PhotoStepKind, type Step } from '@/lib/donations/steps';
@@ -264,7 +265,8 @@ export default function NewDonationScreen() {
 
   return (
     <ThemedView style={styles.fill}>
-      <SafeAreaView style={styles.fill} edges={['top', 'bottom']}>
+      {/* The nav bar handles the bottom safe area */}
+      <SafeAreaView style={styles.fill} edges={['top']}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <Pressable
@@ -281,7 +283,7 @@ export default function NewDonationScreen() {
           </View>
           {/* The review is the 4th dash (Donation – Review mockup) */}
           {phase.kind === 'flow' ? (
-            <StepProgress count={STEPS.length + 1} current={step ?? STEPS.length + 1} />
+            <StepProgress count={STEPS.length + 1} current={step ?? STEPS.length + 1} gradients={DONATION_GRADIENTS} />
           ) : null}
         </View>
 
@@ -389,6 +391,8 @@ export default function NewDonationScreen() {
           />
         ) : null}
       </SafeAreaView>
+      {/* Interactive: a tab leaves the form at once (the items are already saved as drafts) */}
+      <StaticNavBar active="donate" />
     </ThemedView>
   );
 }
@@ -465,9 +469,11 @@ const styles = StyleSheet.create({
   itemCount: {
     marginTop: -Spacing.two,
   },
+  // The nav bar's bump rises NavBumpOverhang above the bar, so the buttons sit clear of it
   footer: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + Spacing.one,
+    paddingTop: Spacing.two + Spacing.one,
+    paddingBottom: Spacing.two + Spacing.one + NavBumpOverhang,
   },
   footerInner: {
     width: '100%',

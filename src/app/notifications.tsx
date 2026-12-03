@@ -13,6 +13,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { campusDayLabel } from '@/lib/campus-date';
 import type { AppNotification, NotificationKind } from '@/lib/notifications';
 
+const BACKGROUND = require('@/assets/images/ui/app-bg.png');
+
 const FILTERS: { label: string; kind: NotificationKind | null }[] = [
   { label: 'All', kind: null },
   { label: 'Fridge Stock', kind: 'stocked' },
@@ -31,7 +33,7 @@ function byDay(items: AppNotification[]): Section[] {
   return sections;
 }
 
-// Notifications (#doc/assets/Notification.png), opened from Home's bell: "Your pick was stocked!" and "Daily votes
+// Notifications (draft-2-1202 Notification.png, on the APP BG pattern), opened from Home's bell: "Your pick was stocked!" and "Daily votes
 // have reset!" for the last 30 campus days, grouped by day, with All / Fridge Stock / Votes filters. "View your
 // fridge" opens My Picks for now; "Vote what you like" opens the Vote tab.
 export default function NotificationsScreen() {
@@ -50,6 +52,7 @@ export default function NotificationsScreen() {
     <PageScreen
       title="Notifications"
       fallback="/"
+      background={BACKGROUND}
       right={
         <Pressable
           accessibilityRole="button"

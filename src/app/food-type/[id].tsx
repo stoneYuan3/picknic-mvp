@@ -17,7 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
 import { foodPhotoUrl } from '@/lib/food-photos';
 import { DIETARY_LABELS } from '@/lib/food-types';
-import { castVote, DAILY_VOTES, VoteError } from '@/lib/votes';
+import { castVote, VoteError } from '@/lib/votes';
 
 // Food type page (new-vote-ui/Item detail page*.png): photo, details, and where one of today's 3 votes is cast.
 // After voting it returns to the Vote page with ?voted=<id>&left=<n>, which shows the confirmation.
@@ -111,18 +111,9 @@ export default function FoodTypeScreen() {
 
       <ConfirmDialog
         visible={confirming}
-        title={`Use 1 of your ${DAILY_VOTES} daily votes?`}
-        message={
-          <>
-            You are voting for <ThemedText style={styles.bold}>{(foodType?.name ?? 'this item').toUpperCase()}</ThemedText>.
-            Once confirmed, this vote is locked in until tomorrow.
-          </>
-        }
-        note={
-          left > 1
-            ? `(${left - 1} ${left - 1 === 1 ? 'vote' : 'votes'} remaining after this)`
-            : '(this is your last vote today)'
-        }
+        foodName={foodType?.name ?? 'this item'}
+        voteNumber={picks.length + 1}
+        leftAfter={Math.max(0, left - 1)}
         busy={busy}
         error={error}
         onConfirm={confirmVote}
@@ -219,10 +210,5 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: 'center',
-  },
-  bold: {
-    fontFamily: BrandFonts.bold,
-    fontSize: 17,
-    lineHeight: 26,
   },
 });
