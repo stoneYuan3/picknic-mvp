@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
+import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,7 +22,7 @@ export function DonationBanner({ foodTypeName, thumbUri }: DonationBannerProps) 
   return (
     <View style={[styles.banner, { backgroundColor: theme.accentSoft }]}>
       <View style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}>
-        {thumbUri ? <Image source={{ uri: thumbUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+        <FoodPhoto uri={thumbUri} />
       </View>
       <View style={styles.text}>
         <ThemedText style={styles.caption}>Your donation</ThemedText>

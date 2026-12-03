@@ -1,11 +1,11 @@
 import { Feather } from '@react-native-vector-icons/feather';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mascot } from '@/components/brand/mascot';
+import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
@@ -16,10 +16,10 @@ import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { useTodayVote } from '@/hooks/use-today-vote';
 import { foodPhotoUrl } from '@/lib/food-photos';
-import { DIETARY_LABELS } from '@/lib/food-types';
 import { castVote, VoteError } from '@/lib/votes';
 
-// Food type page (new-vote-ui/Item detail page*.png): photo, details, and where one of today's 3 votes is cast.
+// Food type page (draft-2-1202 Item detail page.png): photo (or the mascot placeholder) with the basket saying the
+// calories of one serving, then Pack Size and Donation Standard, and where one of today's 3 votes is cast.
 // After voting it returns to the Vote page with ?voted=<id>&left=<n>, which shows the confirmation.
 export default function FoodTypeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +60,7 @@ export default function FoodTypeScreen() {
     <ThemedView style={styles.fill}>
       <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
         <View style={[styles.hero, { backgroundColor: theme.backgroundElement }]}>
-          {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
+          {foodType || !loading ? <FoodPhoto uri={uri} /> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Back"
@@ -68,7 +68,12 @@ export default function FoodTypeScreen() {
             style={[styles.back, { top: insets.top + Spacing.three, backgroundColor: theme.background }]}>
             <Feather name="arrow-left" size={24} color={theme.text} />
           </Pressable>
-          <Mascot width={120} height={95} style={styles.mascot} />
+          <Mascot
+            width={120}
+            height={95}
+            bubble={foodType?.calories != null ? `Calories: ${foodType.calories}` : undefined}
+            style={styles.mascot}
+          />
         </View>
 
         <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: insets.bottom + Spacing.four }]}>
@@ -77,7 +82,9 @@ export default function FoodTypeScreen() {
               <ThemedText style={styles.name}>{foodType.name}</ThemedText>
               <ThemedText style={styles.details}>Details:</ThemedText>
               <View>
-                {foodType.dietary ? <DetailRow label="Dietary" value={DIETARY_LABELS[foodType.dietary]} /> : null}
+                {foodType.package_size ? (
+                  <DetailRow label="Pack Size" value={foodType.package_size} last={!foodType.donation_standard} />
+                ) : null}
                 {foodType.donation_standard ? (
                   <DetailRow label="Donation Standard" value={foodType.donation_standard} last />
                 ) : null}

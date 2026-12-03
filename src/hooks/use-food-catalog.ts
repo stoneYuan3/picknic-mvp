@@ -15,9 +15,11 @@ export type FoodType = {
   photo_path: string | null;
   category_id: string;
   is_official: boolean;
-  // Food type page details; optional because catalogs cached before voting don't have them
-  dietary?: 'plant_based' | 'contains_animal_product' | null;
+  // Food type page details; optional because catalogs cached on the device before they existed don't have them.
+  // calories: one serving; package_size: a typical package (food catalogue v2, optional for custom types).
   donation_standard?: string;
+  calories?: number | null;
+  package_size?: string | null;
 };
 
 export type Allergen = {
@@ -53,8 +55,8 @@ async function fetchCatalog(): Promise<Catalog | null> {
     supabase.from('food_category').select('id, name, require_nutritions').order('name'),
     supabase
       .from('food_type')
-      .select('id, name, photo_path, category_id, is_official, dietary, donation_standard')
-      .eq('hidden', false) // types hidden for now (no photo yet) are left out everywhere
+      .select('id, name, photo_path, category_id, is_official, donation_standard, calories, package_size')
+      .eq('hidden', false) // a type can still be switched off by hand (food_type.hidden)
       .order('name'),
     supabase.from('allergens').select('code, label, sort_order').order('sort_order'),
   ]);

@@ -1,5 +1,4 @@
 import { Feather } from '@react-native-vector-icons/feather';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -10,10 +9,10 @@ import { FormField } from '@/components/donate/form-field';
 import { PhotoStep, type PhotoStepHandle } from '@/components/donate/photo-step';
 import { StepProgress } from '@/components/donate/step-progress';
 import { CategoryChips } from '@/components/food/category-chips';
+import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
-import { OptionToggle } from '@/components/ui/option-toggle';
 import { TextField } from '@/components/ui/text-field';
 import { BrandFonts, MaxContentWidth, NavBumpOverhang, Spacing } from '@/constants/theme';
 import { refreshFoodCatalog, useFoodCatalog } from '@/hooks/use-food-catalog';
@@ -22,12 +21,12 @@ import { foodPhotoUrl } from '@/lib/food-photos';
 import {
   createFoodType,
   DEFAULT_DONATION_STANDARD,
-  DIETARY_LABELS,
   FoodTypeError,
   foodTypeErrors,
   NAME_MAX,
+  PACK_SIZE_MAX,
+  parseCalories,
   STANDARD_MAX,
-  type Dietary,
   type FoodTypeInput,
 } from '@/lib/food-types';
 import { deletePhoto } from '@/lib/local-db';
@@ -35,13 +34,12 @@ import { deletePhoto } from '@/lib/local-db';
 type Step = 1 | 2 | 3; // photo, details, confirmation
 const STEP_COUNT = 3;
 
-const DIETARY_OPTIONS = (Object.keys(DIETARY_LABELS) as Dietary[]).map((value) => ({ label: DIETARY_LABELS[value], value }));
-
 const emptyInput = (): FoodTypeInput => ({
   name: '',
   categoryId: null,
-  dietary: null,
   donationStandard: DEFAULT_DONATION_STANDARD,
+  packageSize: '',
+  calories: '',
 });
 
 // Request a food type (custom food types, opened from the mascot's "Request" on the Vote and Donation tabs): the
@@ -166,14 +164,24 @@ export default function RequestFoodTypeScreen() {
                     onSelect={(categoryId) => update({ categoryId })}
                   />
                 </FormField>
-                <FormField label="Dietary" error={errors.dietary}>
-                  <OptionToggle
-                    options={DIETARY_OPTIONS}
-                    value={input.dietary}
-                    invalid={!!errors.dietary}
-                    onChange={(dietary) => update({ dietary })}
-                  />
-                </FormField>
+                <TextField
+                  label="Pack size (optional)"
+                  value={input.packageSize}
+                  onChangeText={(packageSize) => update({ packageSize })}
+                  placeholder="e.g. 1 tub (500 g)"
+                  error={errors.packageSize}
+                  maxLength={PACK_SIZE_MAX}
+                />
+                <TextField
+                  label="Calories per serving (optional)"
+                  value={input.calories}
+                  onChangeText={(calories) => update({ calories: calories.replace(/[^0-9]/g, '') })}
+                  placeholder="e.g. 200"
+                  error={errors.calories}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={4}
+                />
                 <TextField
                   label="Donation standard"
                   value={input.donationStandard}
@@ -196,7 +204,8 @@ export default function RequestFoodTypeScreen() {
                   name={created.input.name.trim()}
                   photoUri={foodPhotoUrl(created.photoPath)}
                   category={categories.find((c) => c.id === created.input.categoryId)?.name ?? '—'}
-                  dietary={created.input.dietary ? DIETARY_LABELS[created.input.dietary] : '—'}
+                  packageSize={created.input.packageSize.trim() || '—'}
+                  calories={parseCalories(created.input.calories)?.toString() ?? '—'}
                   donationStandard={created.input.donationStandard.trim()}
                 />
               </>
@@ -258,21 +267,29 @@ function Heading({ title, helper }: { title: string; helper: string }) {
   );
 }
 
-type FoodTypeCardProps = { name: string; photoUri: string | null; category: string; dietary: string; donationStandard: string };
+type FoodTypeCardProps = {
+  name: string;
+  photoUri: string | null;
+  category: string;
+  packageSize: string;
+  calories: string;
+  donationStandard: string;
+};
 
 // Read-only summary in the review card's style (donation-card.tsx): photo + name, then the detail rows
-function FoodTypeCard({ name, photoUri, category, dietary, donationStandard }: FoodTypeCardProps) {
+function FoodTypeCard({ name, photoUri, category, packageSize, calories, donationStandard }: FoodTypeCardProps) {
   const theme = useTheme();
   const rows = [
     { label: 'Category', value: category },
-    { label: 'Dietary', value: dietary },
+    { label: 'Pack size', value: packageSize },
+    { label: 'Calories', value: calories },
     { label: 'Donation standard', value: donationStandard },
   ];
   return (
     <View style={[styles.card, { borderColor: theme.primary, backgroundColor: theme.surface }]}>
       <View style={[styles.cardHeader, { backgroundColor: theme.inputFill }]}>
         <View style={[styles.thumb, { backgroundColor: theme.backgroundElement }]}>
-          {photoUri ? <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          <FoodPhoto uri={photoUri} />
         </View>
         <View style={styles.cardHeaderText}>
           <ThemedText type="small">New food type</ThemedText>

@@ -12,7 +12,7 @@ type OptionToggleProps<T> = {
 };
 
 // Side-by-side choices (donation-item-details.png's No / Yes): the selected option is filled dark, the others
-// outlined. Used for "Is the item sealed?" and a custom food type's dietary type.
+// outlined. Used for "Is the item sealed?".
 export function OptionToggle<T extends string | boolean>({ options, value, invalid, onChange }: OptionToggleProps<T>) {
   const theme = useTheme();
   return (

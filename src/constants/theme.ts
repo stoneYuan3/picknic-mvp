@@ -26,6 +26,7 @@ const palette = {
   accentOrange: '#C9661C', // orange: vote counts in the vote dialogs (darkened from the mockup's #E8862E to read on cream)
   inputFill: '#A9DCD6',
   primarySoft: '#E3F7F5', // light teal fill: compact photo frames, "+ Share Another Item"
+  photoPlaceholder: '#E8F4F0', // light teal behind the mascot on food types without a photo
   danger: '#B3261E',
   fieldLabel: '#374151', // slate: labels above input fields
 };

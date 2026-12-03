@@ -1,8 +1,8 @@
 import { Feather } from '@react-native-vector-icons/feather';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts } from '@/constants/theme';
 import type { FoodType } from '@/hooks/use-food-catalog';
@@ -50,7 +50,7 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes
         selected && { borderWidth: 3, borderColor: theme.primary },
         pressed && styles.pressed,
       ]}>
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
+      <FoodPhoto uri={uri} />
       <LinearGradient pointerEvents="none" colors={NAME_GRADIENT} style={styles.gradient} />
       <ThemedText numberOfLines={2} style={styles.name}>
         {foodType.name}

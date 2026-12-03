@@ -1,7 +1,6 @@
-import { Feather } from '@react-native-vector-icons/feather';
-import { Image } from 'expo-image';
 import { Modal, StyleSheet, View } from 'react-native';
 
+import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
 import { CountdownBoxes } from '@/components/vote/countdown-boxes';
@@ -44,11 +43,7 @@ export function PicksLockedModal({ picks, countdown, onClose, onViewPicks }: Pic
                   style={[styles.photo, { backgroundColor: theme.backgroundElement }]}
                   accessible
                   accessibilityLabel={foodType?.name ?? 'Your pick'}>
-                  {uri ? (
-                    <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-                  ) : (
-                    <Feather name="check" size={24} color={theme.textSecondary} />
-                  )}
+                  <FoodPhoto uri={uri} />
                 </View>
               );
             })}
