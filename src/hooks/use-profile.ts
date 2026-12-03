@@ -8,10 +8,10 @@ import { useAuth } from '@/provider/auth-provider';
 
 const cacheKey = (userId: string) => `profile:${userId}`; // per user, for shared phones
 
-type Profile = { nickname: string };
+type Profile = { first_name: string; last_name: string | null };
 
 // The signed-in user's own profile row: the saved copy first (shows offline), then the server. Reloads on focus,
-// so Profile picks up a nickname just changed on the nickname page.
+// so Profile picks up a name just changed on the Change Name page.
 export function useProfile() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -22,11 +22,12 @@ export function useProfile() {
       if (!userId) return;
       let cancelled = false;
       getKV<Profile>(cacheKey(userId)).then((cached) => {
-        if (!cancelled && cached) setProfile(cached);
+        // Copies saved before names replaced the nickname have no first_name: wait for the server
+        if (!cancelled && cached?.first_name) setProfile(cached);
       });
       supabase
         .from('profiles')
-        .select('nickname')
+        .select('first_name, last_name')
         .eq('id', userId)
         .maybeSingle()
         .then(async ({ data }) => {
@@ -40,17 +41,17 @@ export function useProfile() {
     }, [userId]),
   );
 
-  // Saves a new nickname (already validated). Returns an error message to show, or null on success.
-  const updateNickname = useCallback(
-    async (nickname: string): Promise<string | null> => {
-      if (!userId) return 'You’re signed out. Log in again.';
-      const { error } = await supabase.from('profiles').update({ nickname }).eq('id', userId);
+  // Saves new names (already validated). Returns an error message to show, or null on success.
+  const updateName = useCallback(
+    async (firstName: string, lastName: string): Promise<string | null> => {
+      if (!userId) return 'You’re signed out. Sign up again to continue.';
+      const next = { first_name: firstName, last_name: lastName };
+      const { error } = await supabase.from('profiles').update(next).eq('id', userId);
       if (error) {
         return isNetworkError(error as ErrorLike)
           ? "No connection. Try again when you're online."
-          : 'Couldn’t save your nickname. Please try again.';
+          : 'Couldn’t save your name. Please try again.';
       }
-      const next = { nickname };
       setProfile(next);
       await setKV(cacheKey(userId), next);
       return null;
@@ -58,5 +59,5 @@ export function useProfile() {
     [userId],
   );
 
-  return { profile, updateNickname };
+  return { profile, updateName };
 }

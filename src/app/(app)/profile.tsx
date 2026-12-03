@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { NotificationSwitch } from '@/components/notification-switch';
@@ -6,29 +6,15 @@ import { PendingUploads } from '@/components/pending-uploads';
 import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/button';
 import { BrandFonts, NavBumpOverhang, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
-import { disablePush } from '@/lib/push';
-import { supabase } from '@/lib/supabase';
-import { useAuth } from '@/provider/auth-provider';
 
-const SIGN_OUT_PUSH_TIMEOUT_MS = 3000;
-
-// Stop this device's alerts before signing out, so the next account on a shared phone doesn't get them.
-// Bounded so an offline sign-out isn't held up; a leftover server row is pruned on the next push (410).
-async function signOut() {
-  await Promise.race([disablePush(), new Promise((resolve) => setTimeout(resolve, SIGN_OUT_PUSH_TIMEOUT_MS))]);
-  await supabase.auth.signOut();
-}
-
-// Profile: account (nickname, email, password), pending uploads (offline queue), donation alerts and sign-out.
-// Donation history comes later. Arriving with ?changed=password (after changing it) shows a confirmation.
+// Profile: account (first and last name, the only thing a user can change), pending uploads (offline queue) and
+// donation alerts. There is no sign-out: accounts hold nothing valuable and stay signed in. Donation history comes
+// later.
 export default function ProfileScreen() {
-  const { session } = useAuth();
   const { profile } = useProfile();
-  const { changed } = useLocalSearchParams<{ changed?: string }>();
   const theme = useTheme();
 
   return (
@@ -36,27 +22,14 @@ export default function ProfileScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ScreenHeader title="Profile" />
 
-        {changed === 'password' ? (
-          <View style={[styles.notice, { backgroundColor: theme.primarySoft, borderColor: theme.primary }]}>
-            <ThemedText style={styles.noticeText}>Password changed.</ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => router.setParams({ changed: undefined })} hitSlop={8}>
-              <ThemedText type="smallBold" themeColor="primaryText">
-                OK
-              </ThemedText>
-            </Pressable>
-          </View>
-        ) : null}
-
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
           <ThemedText style={styles.cardTitle}>Account</ThemedText>
-          <AccountRow label="Nickname" value={profile?.nickname ?? '…'} change="/account/nickname" />
-          <AccountRow label="Email" value={session?.user.email ?? ''} />
-          <AccountRow label="Password" value="••••••••" change="/account/password" last />
+          <AccountRow label="First name" value={profile?.first_name ?? '…'} change="/account/name" />
+          <AccountRow label="Last name" value={profile ? (profile.last_name ?? '') : '…'} change="/account/name" last />
         </View>
 
         <PendingUploads />
         <NotificationSwitch />
-        <Button title="Sign out" variant="secondary" onPress={signOut} />
       </ScrollView>
     </TabScreen>
   );
@@ -91,18 +64,6 @@ const styles = StyleSheet.create({
   content: {
     gap: Spacing.four,
     paddingBottom: Spacing.four + NavBumpOverhang,
-  },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-  noticeText: {
-    flex: 1,
   },
   card: {
     borderWidth: 1,

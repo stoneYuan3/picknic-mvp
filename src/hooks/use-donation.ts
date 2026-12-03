@@ -8,7 +8,7 @@ type DonationState = {
   donation: DonationDetail | null;
   photoUrls: Record<string, string>;
   status: 'loading' | 'ready' | 'not_found' | 'error';
-  partial: boolean; // offline and never opened before: only the feed's summary (title, nickname, first photo)
+  partial: boolean; // offline and never opened before: only the feed's summary (title, donor first name, first photo)
 };
 
 const cacheKey = (id: string) => `donation:${id}`;
@@ -21,7 +21,7 @@ function fromFeedItem(item: FeedItem): DonationDetail {
     donated_at: item.donated_at,
     expires_on: item.expires_on ?? '',
     barcode: null,
-    nickname: item.nickname,
+    firstName: item.firstName ?? null, // undefined on feed copies saved before names replaced the nickname
     food_type_name: null,
     photos: item.photo_path ? [{ kind: 'food', path: item.photo_path, sort_order: 0 }] : [],
     allergens: [],

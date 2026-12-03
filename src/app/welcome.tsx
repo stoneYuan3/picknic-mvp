@@ -1,4 +1,5 @@
-import { Link, router } from 'expo-router';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,10 +11,14 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { BrandFonts, Spacing } from '@/constants/theme';
 
-// Welcome (onboard/1-get-started.png): first screen when signed out
+const BACKGROUND = require('@/assets/images/ui/app-bg.png'); // APP BG 1 pattern (draft-2 signup mockups)
+
+// Welcome (draft-2 signup/Splash screen after animation.png): first screen when signed out; Get Started opens
+// Sign Up, which also signs returning students back in (there is no separate Log in)
 export default function WelcomeScreen() {
   return (
     <ThemedView style={styles.fill}>
+      <Image source={BACKGROUND} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
       <SafeAreaView style={styles.fill}>
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.brand}>
@@ -25,14 +30,6 @@ export default function WelcomeScreen() {
 
           <View style={styles.actions}>
             <Button title="Get Started" onPress={() => router.push('/sign-up')} />
-            <ThemedText themeColor="textSecondary" style={styles.center}>
-              Already have an account?{' '}
-              <Link href="/sign-in">
-                <ThemedText themeColor="primaryText" style={styles.link}>
-                  Log in
-                </ThemedText>
-              </Link>
-            </ThemedText>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -67,11 +64,5 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: Spacing.three,
-  },
-  center: {
-    textAlign: 'center',
-  },
-  link: {
-    fontFamily: BrandFonts.medium,
   },
 });

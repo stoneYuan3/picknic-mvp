@@ -69,7 +69,7 @@ function Details({ donation, photoUrls, partial }: { donation: DonationDetail; p
     <ScrollView contentContainerStyle={styles.scroll}>
       <View style={styles.column}>
         <ThemedText themeColor="textSecondary">
-          Donated by {donation.nickname ?? 'Someone'} · {donated}
+          Donated by {donation.firstName ?? 'Someone'} · {donated}
         </ThemedText>
         {partial ? <Notice text="Offline: showing the saved summary. Open it online once to see everything." /> : null}
         {!partial && isUnlisted(donation) ? (

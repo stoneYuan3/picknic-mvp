@@ -13,10 +13,10 @@ type FeedRowProps = {
   onView: () => void;
 };
 
-// Fridge feed row (same card as the Donate rows): first food photo, "<nickname> has donated <title>", View
+// Fridge feed row (same card as the Donate rows): first food photo, "<first name> has donated <title>", View
 export function FeedRow({ item, photoUrl, onView }: FeedRowProps) {
   const theme = useTheme();
-  const nickname = item.nickname ?? 'Someone';
+  const donor = item.firstName ?? 'Someone';
 
   return (
     <View style={[styles.row, { backgroundColor: theme.surface, borderColor: theme.line }]}>
@@ -32,7 +32,7 @@ export function FeedRow({ item, photoUrl, onView }: FeedRowProps) {
         ) : null}
       </View>
       <ThemedText numberOfLines={2} style={styles.text}>
-        <ThemedText style={styles.strong}>{nickname}</ThemedText> has donated{' '}
+        <ThemedText style={styles.strong}>{donor}</ThemedText> has donated{' '}
         <ThemedText style={styles.strong}>{item.item_name}</ThemedText>
       </ThemedText>
       <Button title="View" onPress={onView} accessibilityLabel={`View ${item.item_name}`} />

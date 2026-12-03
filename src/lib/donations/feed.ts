@@ -14,7 +14,7 @@ export type FeedItem = {
   item_name: string;
   donated_at: string;
   expires_on?: string; // YYYY-MM-DD; optional because feed copies saved before Home's Quick Pick don't have it
-  nickname: string | null; // null if the donor deleted their account
+  firstName: string | null; // donor's first name; null if they deleted their account (or a feed copy saved before names)
   photo_path: string | null; // first food photo
 };
 
@@ -31,7 +31,7 @@ export type DonationDetail = {
   donated_at: string;
   expires_on: string;
   barcode: string | null;
-  nickname: string | null;
+  firstName: string | null;
   food_type_name: string | null;
   photos: DonationPhoto[];
   // Entered by the donor in earlier variations (v1/v2); v3 donations have none
@@ -65,7 +65,7 @@ export function isUnlisted(donation: { expires_on: string; donated_at: string })
 export async function fetchFeed(): Promise<FeedItem[] | null> {
   const { data, error } = await supabase
     .from('donations')
-    .select('id, item_name, donated_at, expires_on, donor:profiles(nickname), donation_photos(kind, path, sort_order)')
+    .select('id, item_name, donated_at, expires_on, donor:profiles(first_name), donation_photos(kind, path, sort_order)')
     .gte('expires_on', campusToday())
     .gte('donated_at', feedCutoff().toISOString())
     .order('donated_at', { ascending: false })
@@ -76,7 +76,7 @@ export async function fetchFeed(): Promise<FeedItem[] | null> {
     item_name: row.item_name,
     donated_at: row.donated_at,
     expires_on: row.expires_on,
-    nickname: one(row.donor as One<{ nickname: string }>)?.nickname ?? null,
+    firstName: one(row.donor as One<{ first_name: string }>)?.first_name ?? null,
     photo_path: firstFoodPhoto(row.donation_photos as DonationPhoto[]),
   }));
 }
@@ -86,7 +86,7 @@ export async function fetchDonation(id: string): Promise<DonationDetail | null |
   const { data, error } = await supabase
     .from('donations')
     .select(
-      'id, item_name, donated_at, expires_on, barcode, donor:profiles(nickname), food_type(name), ' +
+      'id, item_name, donated_at, expires_on, barcode, donor:profiles(first_name), food_type(name), ' +
         'donation_photos(kind, path, sort_order), donation_allergens(allergens(code, label, sort_order)), nutrition_facts(*)',
     )
     .eq('id', id)
@@ -99,7 +99,7 @@ export async function fetchDonation(id: string): Promise<DonationDetail | null |
     donated_at: string;
     expires_on: string;
     barcode: string | null;
-    donor: One<{ nickname: string }>;
+    donor: One<{ first_name: string }>;
     food_type: One<{ name: string }>;
     donation_photos: DonationPhoto[];
     donation_allergens: { allergens: One<{ code: string; label: string; sort_order: number }> }[];
@@ -112,7 +112,7 @@ export async function fetchDonation(id: string): Promise<DonationDetail | null |
     donated_at: row.donated_at,
     expires_on: row.expires_on,
     barcode: row.barcode,
-    nickname: one(row.donor)?.nickname ?? null,
+    firstName: one(row.donor)?.first_name ?? null,
     food_type_name: one(row.food_type)?.name ?? null,
     photos: [...row.donation_photos].sort((a, b) => a.sort_order - b.sort_order),
     allergens: row.donation_allergens

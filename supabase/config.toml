@@ -437,3 +437,7 @@ verify_jwt = false
 # header instead of a user JWT.
 [functions.cleanup-donations]
 verify_jwt = false
+
+# Called by the Sign Up form before the user has a session (passwordless sign-up).
+[functions.student-sign-in]
+verify_jwt = false

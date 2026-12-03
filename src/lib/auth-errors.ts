@@ -1,27 +1,31 @@
 import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js';
 
-// Friendly text for the auth errors donors are likely to hit; anything else (including the
-// sign-up hook's "Please sign up with your university email address.") shows the server message
+const OFFLINE = "No connection. Try again when you're online.";
+
+// Friendly text for the auth errors students are likely to hit; anything else shows the server message
 export function authErrorMessage(error: AuthError): string {
-  if (isAuthRetryableFetchError(error)) {
-    return "No connection. Try again when you're online.";
-  }
+  if (isAuthRetryableFetchError(error)) return OFFLINE;
 
   switch (error.code) {
-    case 'invalid_credentials':
-      return 'Email or password is incorrect.';
     case 'otp_expired':
-      return 'That code is wrong or has expired. Check the latest email or send a new code.';
-    case 'over_email_send_rate_limit':
+      return 'Signing in took too long. Please try again.';
     case 'over_request_rate_limit':
       return 'Too many attempts. Please wait a minute and try again.';
-    case 'weak_password':
-      return 'Please choose a stronger password.';
-    case 'same_password':
-      return 'Your new password must be different from the current one.';
-    case 'email_address_invalid':
-      return 'Please enter a valid email address.';
     default:
       return error.message;
+  }
+}
+
+// Error codes returned by the Edge Function student-sign-in ('network' when it couldn't be reached)
+export function signInErrorMessage(code: string | undefined): string {
+  switch (code) {
+    case 'network':
+      return OFFLINE;
+    case 'email_union_mismatch':
+      return 'That email doesn’t belong to the student union you picked.';
+    case 'invalid_input':
+      return 'Please check your name, student union and email.';
+    default:
+      return 'Something went wrong. Please try again.';
   }
 }

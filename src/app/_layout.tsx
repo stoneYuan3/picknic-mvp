@@ -62,8 +62,7 @@ function RootNavigator() {
           <Stack.Screen name="donate/voted" />
           <Stack.Screen name="vote/my-picks" />
           <Stack.Screen name="notifications" />
-          <Stack.Screen name="account/nickname" />
-          <Stack.Screen name="account/password" />
+          <Stack.Screen name="account/name" />
           <Stack.Screen name="food-type/[id]" />
           {/* Full pages with the nav bar (StaticNavBar), not modals */}
           <Stack.Screen name="food-type/new" />
@@ -74,10 +73,7 @@ function RootNavigator() {
         {/* First allowed screen is the redirect target, so Welcome comes first */}
         <Stack.Protected guard={!session}>
           <Stack.Screen name="welcome" />
-          <Stack.Screen name="sign-in" />
           <Stack.Screen name="sign-up" />
-          <Stack.Screen name="verify" />
-          <Stack.Screen name="forgot-password" />
         </Stack.Protected>
       </Stack>
       <SplashIntro />

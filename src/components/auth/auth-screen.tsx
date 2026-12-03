@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import type { PropsWithChildren } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +8,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BrandFonts, Spacing } from '@/constants/theme';
 
+const BACKGROUND = require('@/assets/images/ui/app-bg.png'); // APP BG 1 pattern, as on Welcome
+
 type AuthScreenProps = PropsWithChildren<{
   title: string;
   bubble: string; // what the mascot says above the form
@@ -14,11 +17,12 @@ type AuthScreenProps = PropsWithChildren<{
   error?: string | null;
 }>;
 
-// Shared layout for sign-up, log-in and verify (onboard/2-sign-up-form.png): mascot with a speech bubble on top,
-// then a bold title, a form-level error and the form itself
+// Layout of the Sign Up screen (draft-2 signup/Receiver Sign Up.png): the APP BG pattern, the mascot with a speech
+// bubble on top, then a bold title, a form-level error and the form itself
 export function AuthScreen({ title, bubble, subtitle, error, children }: AuthScreenProps) {
   return (
     <ThemedView style={styles.container}>
+      <Image source={BACKGROUND} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
