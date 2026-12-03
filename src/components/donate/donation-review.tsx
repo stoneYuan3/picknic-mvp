@@ -8,7 +8,7 @@ import { DonationCard } from '@/components/donate/donation-card';
 import { EditStepModal, type EditTarget } from '@/components/donate/edit-step-modal';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, NavBumpOverhang, Spacing } from '@/constants/theme';
 import type { FoodCategory, FoodType } from '@/hooks/use-food-catalog';
 import { useStoredPhoto } from '@/hooks/use-stored-photo';
 import { useTheme } from '@/hooks/use-theme';
@@ -371,9 +371,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
+  // Clear of the nav bar's bump (the donation form shows the nav bar)
   footer: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two + Spacing.one,
+    paddingTop: Spacing.two + Spacing.one,
+    paddingBottom: Spacing.two + Spacing.one + NavBumpOverhang,
   },
   footerInner: {
     width: '100%',

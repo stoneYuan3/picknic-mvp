@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useId, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Mascot, type BubbleVariant } from '@/components/brand/mascot';
+import { useMascotLayer } from '@/components/brand/mascot-layer';
 import { Spacing } from '@/constants/theme';
 
 const WIDTH = 120;
@@ -11,21 +13,32 @@ const INSET = 10;
 // Bottom padding a scrolling tab screen needs so its last row can scroll clear of the mascot (and the nav bump)
 export const MASCOT_CLEARANCE = HEIGHT + INSET + Spacing.three;
 
-// The mascot pinned to the bottom-right of a tab screen (Home, Vote): 120 × 95, 10 px from the right edge and
-// 10 px above the nav bar's top edge (TabScreen ends there; the active tab's bump doesn't count). Render it as
-// the last child of TabScreen so it stays put while the content scrolls.
+// The mascot pinned to the bottom-right of a tab screen (Home, Vote, Donation): 120 × 95, 10 px from the right edge
+// and 10 px above the nav bar's top edge. It renders nothing in place: while the screen is focused it hands its
+// mascot to the tab layout's MascotLayerHost, which draws it above the nav bar (stacking, top to bottom: basket,
+// speech bubble, nav bar).
 export function FloatingMascot({ bubble, bubbleVariant }: { bubble?: ReactNode; bubbleVariant?: BubbleVariant }) {
-  return (
-    <View pointerEvents="box-none" style={styles.anchor}>
-      <Mascot bubble={bubble} bubbleVariant={bubbleVariant} width={WIDTH} height={HEIGHT} />
-    </View>
+  const register = useMascotLayer();
+  const owner = useId();
+
+  useFocusEffect(
+    useCallback(() => {
+      register(
+        owner,
+        <View pointerEvents="box-none" style={styles.anchor}>
+          <Mascot bubble={bubble} bubbleVariant={bubbleVariant} width={WIDTH} height={HEIGHT} />
+        </View>,
+      );
+      return () => register(owner, null);
+    }, [register, owner, bubble, bubbleVariant]),
   );
+
+  return null;
 }
 
 const styles = StyleSheet.create({
   anchor: {
-    position: 'absolute',
-    right: INSET,
-    bottom: INSET,
+    marginRight: INSET,
+    marginBottom: INSET,
   },
 });

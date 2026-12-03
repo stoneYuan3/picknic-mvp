@@ -9,13 +9,28 @@ import { useTheme } from '@/hooks/use-theme';
 const CURRENT_GRADIENT = ['#61B9B0', '#AAC082'] as const;
 const UPCOMING = '#A6DAD5'; // light teal for steps still to come
 
+type Gradient = readonly [string, string];
+
+// The donation form's dash gets yellower step by step (draft-2-1202 notes). Each Figma gradient runs #61B9B0 →
+// #FAC750 with stops outside the dash, so these are the colours actually visible at the dash's two ends:
+//   2 nutrition facts: linear-gradient(90deg, #61B9B0 -34.46%, #FAC750 169.21%)
+//   3 item details:    linear-gradient(90deg, #61B9B0 -70.34%, #FAC750 135.59%)
+//   4 review:          linear-gradient(90deg, #61B9B0 -105.93%, #FAC750 100%)
+export const DONATION_GRADIENTS: Record<number, Gradient> = {
+  1: CURRENT_GRADIENT,
+  2: ['#7BBBA0', '#C6C271'],
+  3: ['#95BE8F', '#E0C561'],
+  4: ['#B0C07F', '#FAC750'],
+};
+
 type StepProgressProps = {
   count: number;
   current: number; // 1-based
+  gradients?: Record<number, Gradient>; // the current dash's gradient per step; CURRENT_GRADIENT when not given
 };
 
 // One dash per step: done dashes teal, the current one wider with the teal-to-olive gradient, upcoming ones light teal
-export function StepProgress({ count, current }: StepProgressProps) {
+export function StepProgress({ count, current, gradients }: StepProgressProps) {
   const theme = useTheme();
 
   return (
@@ -29,7 +44,7 @@ export function StepProgress({ count, current }: StepProgressProps) {
         return step === current ? (
           <LinearGradient
             key={step}
-            colors={CURRENT_GRADIENT}
+            colors={gradients?.[step] ?? CURRENT_GRADIENT}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={[styles.dash, styles.current]}

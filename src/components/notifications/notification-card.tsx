@@ -34,13 +34,14 @@ function content(item: AppNotification) {
 }
 
 // One notification (Notification.png): icon, time ago, title, body and a teal link. Unread cards have a light teal
-// fill and a yellow dot.
+// fill and a yellow dot; every card has a teal bottom edge (draft-2-1202).
 export function NotificationCard({ item, unread, onOpen }: NotificationCardProps) {
   const theme = useTheme();
   const { icon, title, body, link } = content(item);
 
   return (
-    <View style={[styles.card, { backgroundColor: unread ? theme.primarySoft : theme.surface }]}>
+    <View
+      style={[styles.card, { backgroundColor: unread ? theme.primarySoft : theme.surface, borderBottomColor: theme.primary }]}>
       {unread ? (
         <View style={[styles.dot, { backgroundColor: theme.accent }]} accessibilityLabel="Unread" accessible />
       ) : null}
@@ -69,6 +70,7 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     paddingTop: Spacing.four,
     borderRadius: 16,
+    borderBottomWidth: 6,
     boxShadow: '0 3px 6px rgba(0, 0, 0, 0.15)',
   },
   dot: {

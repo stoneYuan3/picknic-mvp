@@ -4,10 +4,10 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { RequestBubble } from '@/components/brand/request-bubble';
+import { Wordmark } from '@/components/brand/wordmark';
 import { CatalogState } from '@/components/food/catalog-state';
 import { CategoryChips } from '@/components/food/category-chips';
 import { FoodTypeTile } from '@/components/food/food-type-tile';
-import { ScreenHeader } from '@/components/screen-header';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { SearchField } from '@/components/ui/search-field';
@@ -64,21 +64,25 @@ export default function VoteScreen() {
 
   return (
     <TabScreen>
-      <ScreenHeader
-        title="What should go in the fridge next?"
-        subtitle="Top your pick. You get 3 votes a day."
-        right={
+      {/* Pinned, compact header like the Donation tab's (draft-2-1202): only the grid scrolls */}
+      <View style={styles.header}>
+        <View style={styles.brandRow}>
+          <Wordmark width={130} />
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/vote/my-picks')}
             style={({ pressed }) => [styles.myPicks, { backgroundColor: theme.primary }, pressed && styles.pressed]}>
             <ThemedText style={styles.myPicksText}>My Picks</ThemedText>
           </Pressable>
-        }
-      />
-      <View style={styles.filters}>
+        </View>
+        <ThemedText style={styles.question}>What should go in the fridge next?</ThemedText>
+        <ThemedText style={styles.subtitle} numberOfLines={2}>
+          Top your pick. You get 3 votes a day.
+        </ThemedText>
         <VotesLeft used={picks.length} />
-        <SearchField value={query} onChangeText={setQuery} />
+        <View style={styles.search}>
+          <SearchField value={query} onChangeText={setQuery} />
+        </View>
         <CategoryChips categories={categoriesWithTypes(categories, foodTypes)} selectedId={categoryId} onSelect={setCategoryId} />
       </View>
       <FlatList
@@ -127,13 +131,31 @@ export default function VoteScreen() {
 }
 
 const styles = StyleSheet.create({
-  filters: {
-    gap: Spacing.three,
-    paddingBottom: Spacing.three,
+  // Same metrics as the Donation tab's header
+  header: {
+    gap: Spacing.one,
+    paddingTop: Spacing.two,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  question: {
+    fontFamily: BrandFonts.semiBold,
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  subtitle: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  search: {
+    paddingTop: Spacing.one,
   },
   grid: {
     gap: GAP,
-    paddingTop: Spacing.one,
+    paddingTop: Spacing.two,
     paddingBottom: MASCOT_CLEARANCE,
   },
   gridRow: {
@@ -145,7 +167,7 @@ const styles = StyleSheet.create({
   // Teal pill in the header's top-right, as in Voting.png
   myPicks: {
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.one + Spacing.half,
     borderRadius: 10,
   },
   myPicksText: {
