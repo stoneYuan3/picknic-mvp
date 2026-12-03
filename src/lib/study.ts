@@ -1,6 +1,7 @@
 // User-test tracking (#doc/draft-2-1202/user-test-tracking.md). A facilitator starts a test session from Profile
 // (test builds only); while it runs, track() records named donation-flow events on the phone, and ending the session
-// uploads them (tables ux_events / ux_sessions, migration 20261206120000_ux_events.sql). Nothing is sent during a
+// uploads them through the upload_ux RPC (tables ux_events / ux_sessions, migrations 20261206120000_ux_events.sql
+// and 20261207100000_ux_upload_rpc_hide_unphotographed.sql). Nothing is sent during a
 // session, so the network stays out of the test; anything that couldn't upload waits on the phone and is retried
 // by StudySync. Nothing is recorded without an active session. No typed text or photos: names, steps, ids, counts.
 import { randomUUID } from 'expo-crypto';
@@ -212,7 +213,7 @@ export async function flushStudy(): Promise<boolean> {
   try {
     while (queue.events.length > 0) {
       const batch = queue.events.slice(0, BATCH);
-      const { error } = await supabase.from('ux_events').upsert(batch, { onConflict: 'id', ignoreDuplicates: true });
+      const { error } = await supabase.rpc('upload_ux', { p_events: batch });
       if (error) return failed(error);
       const sent = new Set(batch.map((row) => row.id));
       queue = { ...queue, events: queue.events.filter((row) => !sent.has(row.id)) };
@@ -220,7 +221,7 @@ export async function flushStudy(): Promise<boolean> {
       changed();
     }
     if (queue.sessions.length > 0) {
-      const { error } = await supabase.from('ux_sessions').upsert(queue.sessions, { onConflict: 'id', ignoreDuplicates: true });
+      const { error } = await supabase.rpc('upload_ux', { p_sessions: queue.sessions });
       if (error) return failed(error);
       queue = { ...queue, sessions: [] };
       save([QUEUE_KEY, queue]);
