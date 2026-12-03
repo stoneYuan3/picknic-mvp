@@ -14,7 +14,9 @@ import { SearchField } from '@/components/ui/search-field';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { categoriesWithTypes, useFoodCatalog, type FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
+import { useStudySession } from '@/hooks/use-study-session';
 import { useVoteCounts } from '@/hooks/use-vote-counts';
+import { beginAttempt, track } from '@/lib/study';
 import { rankByVotes } from '@/lib/votes';
 
 const PICKS = 6;
@@ -31,6 +33,7 @@ export default function DonateScreen() {
   const { counts: votes, loaded: votesLoaded } = useVoteCounts();
   const [categoryId, setCategoryId] = useState<string | null>(null); // null = All
   const [query, setQuery] = useState('');
+  const study = useStudySession();
 
   const ranked = rankByVotes(foodTypes, votes);
   const picks = ranked.slice(0, PICKS);
@@ -45,12 +48,25 @@ export default function DonateScreen() {
     (t) => (!categoryId || t.category_id === categoryId) && (!needle || t.name.toLowerCase().includes(needle)),
   );
 
-  const donate = (foodType: FoodType) => router.push({ pathname: '/donation/new', params: { foodTypeId: foodType.id } });
+  // source is for user-test tracking (src/lib/study.ts): which list the type was picked from
+  const donate = (source: string) => (foodType: FoodType) => {
+    beginAttempt();
+    track('donate_start', { foodTypeId: foodType.id, source });
+    router.push({ pathname: '/donation/new', params: { foodTypeId: foodType.id } });
+  };
 
   return (
     <TabScreen>
       <View style={styles.header}>
-        <ThemedText type="title">Donation</ThemedText>
+        <View style={styles.titleRow}>
+          <ThemedText type="title">Donation</ThemedText>
+          {/* Recording a user test: lets the facilitator see it at a glance */}
+          {study.active ? (
+            <ThemedText type="smallBold" themeColor="danger">
+              ● {study.active.label}
+            </ThemedText>
+          ) : null}
+        </View>
         <ThemedText style={styles.question}>What should go in the fridge next?</ThemedText>
         <ThemedText style={styles.subtitle} numberOfLines={2}>
           See what students are requesting most, or share any sealed item you have.
@@ -66,7 +82,7 @@ export default function DonateScreen() {
           <CatalogState loading={loading || !votesLoaded} error={error} empty={!loading && !error} onRetry={reload} />
         ) : !showSections ? (
           matches.length > 0 ? (
-            <FoodTypeGrid foodTypes={matches} votes={votes} onSelect={donate} />
+            <FoodTypeGrid foodTypes={matches} votes={votes} onSelect={donate(needle ? 'search' : 'category')} />
           ) : (
             <ThemedText themeColor="textSecondary" style={styles.center}>
               No food types match your search.
@@ -76,7 +92,7 @@ export default function DonateScreen() {
           <>
             <View style={styles.section}>
               <ThemedText style={styles.sectionTitle}>Student Picks</ThemedText>
-              <FoodTypeGrid foodTypes={picks} votes={votes} onSelect={donate} slots={PICKS} />
+              <FoodTypeGrid foodTypes={picks} votes={votes} onSelect={donate('picks')} slots={PICKS} />
             </View>
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
@@ -93,7 +109,7 @@ export default function DonateScreen() {
                   <Feather name="arrow-right" size={18} color={theme.primaryText} />
                 </Pressable>
               </View>
-              <FoodTypeGrid foodTypes={alsoVoted} onSelect={donate} slots={ALSO_VOTED} />
+              <FoodTypeGrid foodTypes={alsoVoted} onSelect={donate('also')} slots={ALSO_VOTED} />
             </View>
           </>
         )}
@@ -107,6 +123,11 @@ const styles = StyleSheet.create({
   header: {
     gap: Spacing.one,
     paddingTop: Spacing.two,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   question: {
     fontFamily: BrandFonts.semiBold,

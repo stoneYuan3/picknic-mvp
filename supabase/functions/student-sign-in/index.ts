@@ -31,6 +31,12 @@ function reply(status: number, body: Record<string, unknown>): Response {
   });
 }
 
+// Unexpected failures: the cause goes to Edge Functions → student-sign-in → Logs; the app shows a generic message
+function fail(step: string, error: { message?: string; code?: string } | null): Response {
+  console.error(`student-sign-in: ${step} failed`, error?.code ?? '', error?.message ?? '');
+  return reply(500, { error: 'server_error' });
+}
+
 function cleanName(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
@@ -53,25 +59,25 @@ Deno.serve(async (req) => {
     .select('id, domains')
     .eq('id', unionId)
     .maybeSingle();
-  if (unionError) return reply(500, { error: 'server_error' });
+  if (unionError) return fail('union lookup', unionError);
   if (!union) return reply(400, { error: 'invalid_input' });
   if (!(union.domains as string[]).includes(email.split('@')[1])) return reply(400, { error: 'email_union_mismatch' });
 
   const metadata = { first_name: firstName, last_name: lastName, student_union_id: unionId };
   const { error: createError } = await supabase.auth.admin.createUser({ email, email_confirm: true, user_metadata: metadata });
   const returning = createError?.code === 'email_exists';
-  if (createError && !returning) return reply(500, { error: 'server_error' });
+  if (createError && !returning) return fail('createUser', createError);
 
   // Sends nothing: returns the user and the token the app verifies
   const { data: link, error: linkError } = await supabase.auth.admin.generateLink({ type: 'magiclink', email });
-  if (linkError || !link.properties?.hashed_token) return reply(500, { error: 'server_error' });
+  if (linkError || !link.properties?.hashed_token) return fail('generateLink', linkError);
 
   if (returning) {
     const { error: profileError } = await supabase
       .from('profiles')
       .update({ first_name: firstName, last_name: lastName, student_union_id: unionId })
       .eq('id', link.user.id);
-    if (profileError) return reply(500, { error: 'server_error' });
+    if (profileError) return fail('profile update', profileError);
   }
 
   return reply(200, { token_hash: link.properties.hashed_token });

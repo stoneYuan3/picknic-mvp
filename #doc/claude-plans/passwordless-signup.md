@@ -46,7 +46,8 @@ Profile now changes only the first and last name (`/account/name`).
   The older review branches (`allergen`, the original `v3`) read `profiles.nickname`, so they no longer work against this database.
 
 ## One-off setup (hosted project)
-1. **Push the migration:** `npx supabase db push`.
+1. **Push the migrations:** `npx supabase db push`. This includes `20261206130000_student_sign_in_grants.sql`, which lets the function read `student_unions` and update `profiles`.
+   - **Note:** without it, every sign-up failed with a 403 on `/rest/v1/student_unions`. In this project the service role needs an explicit `grant` on any table an Edge Function uses, even though it skips RLS.
 2. **Deploy the function:** `npx supabase functions deploy student-sign-in`.
    - `verify_jwt = false` is set in `supabase/config.toml`.
    - It needs no secrets: `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided by Supabase.

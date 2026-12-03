@@ -1,10 +1,12 @@
 import { Feather } from '@react-native-vector-icons/feather';
+import { usePathname } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { track } from '@/lib/study';
 
 export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   title: string;
@@ -13,8 +15,9 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   icon?: ComponentProps<typeof Feather>['name']; // drawn before the title, e.g. "camera" for Take Photo
 };
 
-export function Button({ title, variant = 'primary', loading = false, disabled, icon, ...props }: ButtonProps) {
+export function Button({ title, variant = 'primary', loading = false, disabled, icon, onPress, ...props }: ButtonProps) {
   const theme = useTheme();
+  const pathname = usePathname();
   const isPrimary = variant === 'primary';
   const isDisabled = disabled || loading;
   const textColor = isPrimary ? theme.onPrimary : theme.primaryText;
@@ -29,7 +32,11 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
         pressed && styles.pressed,
         isDisabled && styles.disabled,
       ]}
-      {...props}>
+      {...props}
+      onPress={(event) => {
+        track('tap', { title, path: pathname }); // user-test tracking; no-op without a session (src/lib/study.ts)
+        onPress?.(event);
+      }}>
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (

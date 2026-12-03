@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { photoOf, type PhotoStepKind } from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 import { firstIncompleteStep, validateDraft, type FieldErrors } from '@/lib/donations/validate';
+import { track } from '@/lib/study';
 
 type DonationReviewProps = {
   items: DonationDraft[];
@@ -90,7 +91,10 @@ export function DonationReview({ items, foodTypes, categories, onChange, onRemov
                 foodTypes={foodTypes}
                 categories={categories}
                 errors={showErrors ? validateDraft(item) : {}}
-                onEdit={(target) => setEditing({ id: item.id, target })}
+                onEdit={(target) => {
+                  track('review_edit', { target }); // user-test tracking (src/lib/study.ts)
+                  setEditing({ id: item.id, target });
+                }}
                 onRemove={() => confirmRemove(item, () => onRemove(item.id))}
                 confirmed={confirmedIds.has(item.id)}
                 onToggleConfirmed={() => toggleConfirmed(item.id)}

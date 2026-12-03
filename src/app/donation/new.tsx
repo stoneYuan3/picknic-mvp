@@ -25,6 +25,7 @@ import { enqueueDrafts } from '@/lib/donations/upload-queue';
 import { firstIncompleteStep, stepErrors, type FieldErrors } from '@/lib/donations/validate';
 import { preloadLabelModel } from '@/lib/label-classifier';
 import { deleteDraft, deletePhoto, listDrafts, putDraft } from '@/lib/local-db';
+import { attemptOpen, endAttempt, track } from '@/lib/study';
 
 function createDraft(foodTypeId: string | null): DonationDraft {
   const now = Date.now();
@@ -79,6 +80,25 @@ export default function NewDonationScreen() {
   useEffect(() => {
     preloadLabelModel();
   }, []);
+
+  // User-test tracking (src/lib/study.ts; no-ops without a session): each step entered (review is step 4), and
+  // leaving without sharing (Back, the nav bar) closes the attempt as abandoned
+  const lastStep = useRef(0);
+  const stepNumber = phase.kind !== 'flow' ? 0 : position.kind === 'review' ? 4 : position.step;
+  const itemNumber = position.kind === 'step' ? position.index + 1 : items.length;
+  useEffect(() => {
+    if (!stepNumber) return;
+    lastStep.current = stepNumber;
+    track('step_enter', { step: stepNumber, item: itemNumber });
+  }, [stepNumber, itemNumber]);
+  useEffect(
+    () => () => {
+      if (!attemptOpen()) return;
+      track('donate_abandon', { lastStep: lastStep.current });
+      endAttempt();
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -165,7 +185,9 @@ export default function NewDonationScreen() {
 
   function stepComplete(): boolean {
     if (!current || !step) return false;
-    if (Object.keys(stepErrors(current, step)).length === 0) return true;
+    const fields = Object.keys(stepErrors(current, step));
+    if (fields.length === 0) return true;
+    track('validation_error', { step, fields });
     setShowErrors(true);
     return false;
   }
@@ -179,6 +201,7 @@ export default function NewDonationScreen() {
   // different type is picked through "Donate more" on the Donation Submitted page instead.
   function addAnother() {
     if (position.kind !== 'step' || !stepComplete() || !current) return;
+    track('share_another', { items: items.length + 1 });
     const draft = createDraft(current.foodTypeId);
     void putDraft(draft);
     setItems((list) => [...list, draft]);
@@ -197,6 +220,7 @@ export default function NewDonationScreen() {
   }
 
   function back() {
+    track('back', { fromStep: stepNumber });
     if (phase.kind !== 'flow') {
       leave();
       return;
@@ -231,6 +255,7 @@ export default function NewDonationScreen() {
 
   function capturePhoto(kind: PhotoStepKind, ref: string) {
     if (!current) return;
+    track('photo_taken', { kind, retake: !!photoOf(current, kind) });
     const { draft, removed } = withPhoto(current, kind, ref);
     removed.forEach((old) => void deletePhoto(old));
     updateItem(draft);
@@ -245,6 +270,9 @@ export default function NewDonationScreen() {
   }
 
   async function confirm() {
+    // Timed at the tap, not the upload: the fridge is offline, and upload time measures the network
+    track('donate_submit', { items: items.length });
+    endAttempt();
     setSubmitting(true);
     saveTimers.current.forEach((timer) => clearTimeout(timer));
     saveTimers.current.clear();

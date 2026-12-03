@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { NotificationSwitch } from '@/components/notification-switch';
 import { PendingUploads } from '@/components/pending-uploads';
 import { ScreenHeader } from '@/components/screen-header';
+import { StudySessionCard } from '@/components/study-session-card';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, NavBumpOverhang, Spacing } from '@/constants/theme';
@@ -11,7 +12,7 @@ import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
 
 // Profile: account (first and last name, the only thing a user can change), pending uploads (offline queue) and
-// donation alerts. There is no sign-out: accounts hold nothing valuable and stay signed in. Donation history comes
+// donation alerts, plus the user-test session card in test builds. There is no sign-out: accounts hold nothing valuable and stay signed in. Donation history comes
 // later.
 export default function ProfileScreen() {
   const { profile } = useProfile();
@@ -30,6 +31,7 @@ export default function ProfileScreen() {
 
         <PendingUploads />
         <NotificationSwitch />
+        <StudySessionCard />
       </ScrollView>
     </TabScreen>
   );
