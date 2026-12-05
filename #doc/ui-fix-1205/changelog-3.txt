@@ -1,0 +1,5 @@
+
+vote confirm popup:
+Voting (2).png is the designer's output
+file (1).png is the actual result
+font size needs to be smaller, the mascot should move further to the right bottom corner, observed font size from figma is 18px

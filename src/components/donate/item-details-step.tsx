@@ -29,10 +29,7 @@ export function ItemDetailsFields({ draft, errors, onChange }: ItemDetailsFields
         error={errors.itemName}
         maxLength={100}
       />
-      <FormField
-        label="Best-before date"
-        helper="Use the best-before or expiry date printed on the package."
-        error={errors.expiresOn}>
+      <FormField label="Best-before date" error={errors.expiresOn}>
         <ExpiryDateField value={draft.expiresOn} invalid={!!errors.expiresOn} onChange={(expiresOn) => onChange({ expiresOn })} />
       </FormField>
       <FormField label="Is the item sealed?" error={errors.sealed}>

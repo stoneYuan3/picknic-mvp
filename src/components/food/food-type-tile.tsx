@@ -1,4 +1,5 @@
 import { Feather } from '@react-native-vector-icons/feather';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,6 +10,7 @@ import type { FoodType } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { foodPhotoUrl } from '@/lib/food-photos';
 
+const VOTED_CHECK = require('@/assets/images/ui/vote-check.svg');
 const NO_VOTES_BG = '#E4E4E4'; // light grey badge for types nobody has voted for yet
 const NAME_GRADIENT = ['transparent', 'rgba(0, 0, 0, 0.7)'] as const; // dark fade behind the name (vote-page.png)
 
@@ -50,41 +52,54 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes
         selected && { borderWidth: 3, borderColor: theme.primary },
         pressed && styles.pressed,
       ]}>
-      <FoodPhoto uri={uri} />
-      <LinearGradient pointerEvents="none" colors={NAME_GRADIENT} style={styles.gradient} />
-      <ThemedText numberOfLines={2} style={styles.name}>
-        {foodType.name}
-      </ThemedText>
-      {selected ? (
-        <View style={[styles.check, { backgroundColor: theme.primary }]}>
-          <Feather name="check" size={14} color={theme.onPrimary} />
-        </View>
-      ) : null}
-      {/* RN has no reliable greyscale filter on iOS, so the mockup's greyed-out tiles are a cream wash instead */}
-      {dimmed ? <View pointerEvents="none" style={[styles.dim, { backgroundColor: theme.background }]} /> : null}
-      {votes !== undefined && !voted ? (
-        <View style={[styles.votes, { backgroundColor: votes > 0 ? theme.accent : NO_VOTES_BG }]}>
-          <ThemedText style={[styles.votesText, { color: votes > 0 ? theme.navActive : theme.textSecondary }]}>
-            {voteLabel(votes)}
-          </ThemedText>
-        </View>
-      ) : null}
+      {/* Clipped to the rounded tile; the voted badge is drawn outside it so it can overhang the corner */}
+      <View style={[styles.clip, selected && styles.clipSelected]}>
+        <FoodPhoto uri={uri} />
+        <LinearGradient pointerEvents="none" colors={NAME_GRADIENT} style={styles.gradient} />
+        <ThemedText numberOfLines={2} style={styles.name}>
+          {foodType.name}
+        </ThemedText>
+        {selected ? (
+          <View style={[styles.check, { backgroundColor: theme.primary }]}>
+            <Feather name="check" size={14} color={theme.onPrimary} />
+          </View>
+        ) : null}
+        {/* RN has no reliable greyscale filter on iOS, so the mockup's greyed-out tiles are a cream wash instead */}
+        {dimmed ? <View pointerEvents="none" style={[styles.dim, { backgroundColor: theme.background }]} /> : null}
+        {votes !== undefined && !voted ? (
+          <View style={[styles.votes, { backgroundColor: votes > 0 ? theme.accent : NO_VOTES_BG }]}>
+            <ThemedText style={[styles.votesText, { color: votes > 0 ? theme.navActive : theme.textSecondary }]}>
+              {voteLabel(votes)}
+            </ThemedText>
+          </View>
+        ) : null}
+      </View>
       {voted ? (
-        <View style={[styles.voted, { backgroundColor: theme.accent, borderColor: theme.navActive }]}>
-          <Feather name="check" size={18} color={theme.navActive} />
+        <View pointerEvents="none" style={[styles.voted, { backgroundColor: theme.accent }]}>
+          <Image source={VOTED_CHECK} style={styles.votedIcon} contentFit="contain" accessible={false} />
         </View>
       ) : null}
     </Pressable>
   );
 }
 
+const TILE_RADIUS = 10;
+
 const styles = StyleSheet.create({
   tile: {
     flex: 1,
     aspectRatio: 1 / 1.1,
-    borderRadius: 10,
+    borderRadius: TILE_RADIUS,
+  },
+  clip: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: TILE_RADIUS,
     overflow: 'hidden',
     justifyContent: 'flex-end',
+  },
+  // Inside the 3pt selected border
+  clipSelected: {
+    borderRadius: TILE_RADIUS - 3,
   },
   // Lower part of the tile, fading to black so the white name reads on light and dark photos alike
   gradient: {
@@ -122,16 +137,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
+  // Borderless yellow circle with the designer's check icon, overhanging the tile's top-right corner
   voted: {
     position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
+    top: -8,
+    right: -6,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  votedIcon: {
+    width: 18,
+    height: 18,
   },
   check: {
     position: 'absolute',
