@@ -184,5 +184,7 @@ const styles = StyleSheet.create({
   },
   blank: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
   },
 });

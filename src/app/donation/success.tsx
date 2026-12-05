@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Mascot } from '@/components/brand/mascot';
@@ -13,7 +13,7 @@ import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { foodPhotoUrl } from '@/lib/food-photos';
 
 const MAP = require('@/assets/images/ui/map-placeholder.png');
-const MAP_HEIGHT = 380;
+const MAP_HEIGHT_RATIO = 336 / 874; // design: a 336pt map on an 874pt-tall screen
 // Where donors drop the food off. The map is a placeholder for now; update both once the fridge's spot is final.
 const FRIDGE_LOCATION = 'Community Office';
 
@@ -34,13 +34,14 @@ function parseItems(raw: string | undefined): SubmittedItem[] {
 export default function DonationSuccessScreen() {
   const { items: raw } = useLocalSearchParams<{ items?: string }>();
   const { foodTypes, categories } = useFoodCatalog();
+  const { height: windowHeight } = useWindowDimensions();
   const items = parseItems(raw);
 
   return (
     <ThemedView style={styles.fill}>
       <SafeAreaView edges={['bottom']} style={styles.fill}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-          <View style={styles.map}>
+          <View style={[styles.map, { height: windowHeight * MAP_HEIGHT_RATIO }]}>
             <Image source={MAP} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Map to the fridge" />
             <Mascot
               width={150}
@@ -98,7 +99,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.five,
   },
   map: {
-    height: MAP_HEIGHT,
     width: '100%',
   },
   mascot: {

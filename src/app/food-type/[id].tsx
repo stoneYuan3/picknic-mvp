@@ -1,7 +1,7 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Mascot } from '@/components/brand/mascot';
@@ -20,11 +20,14 @@ import { castVote, VoteError } from '@/lib/votes';
 
 // Food type page (draft-2-1202 Item detail page.png): photo (or the mascot placeholder) with the basket saying the
 // calories of one serving, then Pack Size and Donation Standard, and where one of today's 3 votes is cast.
+// The buttons are pinned below the scrolling details so they're on screen on short phones too (ui-fix-1205).
 // After voting it returns to the Vote page with ?voted=<id>&left=<n>, which shows the confirmation.
 export default function FoodTypeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const heroHeight = Math.min(HERO_MAX, Math.max(HERO_MIN, windowHeight * 0.4));
   const { foodTypes, loading } = useFoodCatalog();
   const { picks, left, setVoted, refresh } = useTodayVote();
   const countdown = useCountdownToCampusMidnight(left === 0, refresh);
@@ -58,8 +61,8 @@ export default function FoodTypeScreen() {
 
   return (
     <ThemedView style={styles.fill}>
-      <ScrollView contentContainerStyle={styles.scroll} bounces={false}>
-        <View style={[styles.hero, { backgroundColor: theme.backgroundElement }]}>
+      <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} bounces={false}>
+        <View style={[styles.hero, { height: heroHeight, backgroundColor: theme.backgroundElement }]}>
           {foodType || !loading ? <FoodPhoto uri={uri} /> : null}
           <Pressable
             accessibilityRole="button"
@@ -76,7 +79,7 @@ export default function FoodTypeScreen() {
           />
         </View>
 
-        <View style={[styles.sheet, { backgroundColor: theme.background, paddingBottom: insets.bottom + Spacing.four }]}>
+        <View style={[styles.sheet, { backgroundColor: theme.background }]}>
           {foodType ? (
             <>
               <ThemedText style={styles.name}>{foodType.name}</ThemedText>
@@ -89,22 +92,6 @@ export default function FoodTypeScreen() {
                   <DetailRow label="Donation Standard" value={foodType.donation_standard} last />
                 ) : null}
               </View>
-
-              <View style={styles.action}>
-                {picks.includes(foodType.id) ? (
-                  <Button title="You voted for this today" disabled />
-                ) : left > 0 ? (
-                  <Button title="Vote for this item" onPress={() => setConfirming(true)} />
-                ) : (
-                  <Button title="No votes left today" disabled />
-                )}
-                {left === 0 ? (
-                  <ThemedText themeColor="textSecondary" style={styles.center}>
-                    Next vote in {formatCountdown(countdown)}
-                  </ThemedText>
-                ) : null}
-                <Button title="Close" variant="secondary" onPress={back} />
-              </View>
             </>
           ) : loading ? (
             <ActivityIndicator color={theme.primary} />
@@ -115,6 +102,24 @@ export default function FoodTypeScreen() {
           )}
         </View>
       </ScrollView>
+
+      {foodType ? (
+        <View style={[styles.action, { backgroundColor: theme.background, paddingBottom: insets.bottom + Spacing.three }]}>
+          {picks.includes(foodType.id) ? (
+            <Button title="You voted for this today" disabled />
+          ) : left > 0 ? (
+            <Button title="Vote for this item" onPress={() => setConfirming(true)} />
+          ) : (
+            <Button title="No votes left today" disabled />
+          )}
+          {left === 0 ? (
+            <ThemedText themeColor="textSecondary" style={styles.center}>
+              Next vote in {formatCountdown(countdown)}
+            </ThemedText>
+          ) : null}
+          <Button title="Close" variant="secondary" onPress={back} />
+        </View>
+      ) : null}
 
       <ConfirmDialog
         visible={confirming}
@@ -143,6 +148,10 @@ function DetailRow({ label, value, last }: { label: string; value: string; last?
   );
 }
 
+// The photo takes 40% of the screen, within these bounds
+const HERO_MIN = 220;
+const HERO_MAX = 360;
+
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
@@ -154,7 +163,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   hero: {
-    height: 360,
     overflow: 'hidden',
   },
   back: {
@@ -179,6 +187,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 32,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.four,
+    paddingBottom: Spacing.three,
     gap: Spacing.three,
   },
   name: {
@@ -210,9 +219,13 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     textAlign: 'right',
   },
+  // Pinned below the scroll, in the same column as the sheet
   action: {
-    marginTop: 'auto',
-    paddingTop: Spacing.four,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
     gap: Spacing.two,
   },
   center: {

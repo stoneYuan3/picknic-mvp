@@ -47,8 +47,11 @@ export function DonationTile({ item, photoUrl, caption, onPress }: DonationTileP
 }
 
 const styles = StyleSheet.create({
+  // flexBasis/minWidth 0: every cell in a row gets the same width, whatever its content (ui-fix-1205)
   tile: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     aspectRatio: 1,
     borderRadius: 12,
     overflow: 'hidden',

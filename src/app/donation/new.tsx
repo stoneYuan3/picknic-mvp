@@ -103,8 +103,12 @@ export default function NewDonationScreen() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const existing = (await listDrafts()).sort(byCreation);
+      const all = (await listDrafts()).sort(byCreation);
       if (cancelled) return;
+      // Drafts with nothing entered (left on step 1 before any photo) aren't worth a "You have an unfinished item"
+      // prompt: drop them quietly (ui-fix-1205)
+      const existing = all.filter((d) => !isEmptyDraft(d));
+      all.filter(isEmptyDraft).forEach((d) => void discardDraft(d));
       if (draftId && existing.length) {
         begin(existing, { kind: 'review' }); // a reopened upload: fix it on the review page
       } else if (existing.length) {
@@ -345,7 +349,11 @@ export default function NewDonationScreen() {
 
         {phase.kind === 'flow' && current && step && copy ? (
           <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            {/* Keyed per item and step, so each step opens at the top instead of at the last step's scroll offset */}
+            <ScrollView
+              key={`${current.id}-${step}`}
+              contentContainerStyle={styles.body}
+              keyboardShouldPersistTaps="handled">
               {step !== 2 ? (
                 <View style={styles.stepHeading}>
                   <ThemedText style={styles.stepTitle}>{copy.title}</ThemedText>

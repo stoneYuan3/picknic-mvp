@@ -35,7 +35,7 @@ export function DonationBanner({ foodTypeName, thumbUri }: DonationBannerProps) 
   );
 }
 
-const MASCOT_WIDTH = 100;
+const MASCOT_WIDTH = 115;
 
 const styles = StyleSheet.create({
   banner: {
@@ -67,11 +67,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
   },
-  // Half off the right edge and dropped a little, as in the mockup
+  // Resting on the bottom edge with its face in view, a little off the right edge (Item Details (Step 2) mockup)
   mascot: {
     position: 'absolute',
-    right: -MASCOT_WIDTH / 2.5,
-    bottom: -Spacing.three,
+    right: -MASCOT_WIDTH * 0.15,
+    bottom: -Spacing.one,
     width: MASCOT_WIDTH,
     height: MASCOT_WIDTH / MASCOT_ASPECT,
   },

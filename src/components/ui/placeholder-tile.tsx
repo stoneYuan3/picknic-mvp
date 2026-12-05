@@ -32,8 +32,11 @@ export function PlaceholderTile({ caption, aspectRatio = 1 }: PlaceholderTilePro
 }
 
 const styles = StyleSheet.create({
+  // flexBasis/minWidth 0: the caption mustn't widen it past the real tiles beside it
   tile: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,

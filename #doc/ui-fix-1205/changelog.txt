@@ -22,3 +22,8 @@ it is reported from 1 device that they land on the 2nd step of donation at the b
 
 IMG_4741.PNG
 Mascot is too below - check Donation – Item Details (Step 2) (1).png for mascot's correct position
+
+IMG_4742.PNG
+The map on the top is occupying too much space, on design its ration is 336px map height / 874px overall viewport width (so a bit taller than the donate / voting top UI section)
+
+

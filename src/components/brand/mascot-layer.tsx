@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MaxContentWidth, NavBarHeight } from '@/constants/theme';
+import { useNavBottomInset } from '@/hooks/use-nav-bottom-inset';
 
 type Entry = { owner: string; node: ReactNode };
 type Register = (owner: string, node: ReactNode | null) => void;
@@ -38,11 +38,11 @@ export function useMascotLayer(): Register {
 // Render after the tab bar: pinned to the bar's top edge, in the same centred column as the screens
 export function MascotLayerHost() {
   const entry = useContext(NodeContext);
-  const insets = useSafeAreaInsets();
+  const bottomInset = useNavBottomInset();
   if (!entry) return null;
 
   return (
-    <View pointerEvents="box-none" style={[styles.host, { bottom: NavBarHeight + insets.bottom }]}>
+    <View pointerEvents="box-none" style={[styles.host, { bottom: NavBarHeight + bottomInset }]}>
       <View pointerEvents="box-none" style={styles.column}>
         {entry.node}
       </View>

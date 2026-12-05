@@ -85,4 +85,7 @@ export const Spacing = {
 // tab content adds NavBumpOverhang of bottom padding so its last row can scroll clear of the bump.
 export const NavBarHeight = 66;
 export const NavBumpOverhang = 43;
+// Clearance below the bar for the iPhone home indicator when the installed PWA reports no safe area (Home.png:
+// ~90pt bar = NavBarHeight + this). See hooks/use-nav-bottom-inset.ts.
+export const HomeIndicatorInset = 24;
 export const MaxContentWidth = 480;

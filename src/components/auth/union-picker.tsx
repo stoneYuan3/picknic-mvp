@@ -1,10 +1,11 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { fieldBox } from '@/components/ui/text-field';
-import { BrandFonts, Spacing } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { StudentUnion } from '@/lib/student-unions';
 
@@ -16,9 +17,12 @@ type UnionPickerProps = {
 };
 
 // Student union dropdown (draft-2 signup/Receiver Sign Up.png, school-list.png): a field-style pill with a caret
-// that opens a list under it; the chosen union is outlined in teal
+// that opens the list in a bottom sheet, edge to edge like a native picker (ui-fix-1205); the chosen union is
+// outlined in teal
 export function UnionPicker({ unions, value, onChange, error }: UnionPickerProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [open, setOpen] = useState(false);
   const selected = unions?.find((u) => u.id === value) ?? null;
 
@@ -40,35 +44,45 @@ export function UnionPicker({ unions, value, onChange, error }: UnionPickerProps
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={22} color={theme.text} />
       </Pressable>
 
-      {open ? (
-        <View style={[styles.panel, { backgroundColor: theme.surface, borderColor: theme.primary }]}>
-          <ThemedText style={styles.panelTitle}>Select your student union</ThemedText>
-          {unions ? (
-            <ScrollView style={styles.list} nestedScrollEnabled keyboardShouldPersistTaps="handled">
-              {unions.map((union) => {
-                const isSelected = union.id === value;
-                return (
-                  <Pressable
-                    key={union.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: isSelected }}
-                    onPress={() => {
-                      onChange(union.id);
-                      setOpen(false);
-                    }}
-                    style={[styles.option, isSelected && { borderColor: theme.primary }]}>
-                    <ThemedText type={isSelected ? 'default' : 'small'} style={isSelected && styles.optionSelected}>
-                      {union.name}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          ) : (
-            <ActivityIndicator color={theme.primary} style={styles.loading} />
-          )}
-        </View>
-      ) : null}
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close">
+          {/* Taps on the sheet itself mustn't close it */}
+          <Pressable
+            onPress={() => {}}
+            style={[
+              styles.sheet,
+              { backgroundColor: theme.surface, borderColor: theme.primary, paddingBottom: insets.bottom + Spacing.three },
+            ]}>
+            <View style={styles.sheetInner}>
+              <ThemedText style={styles.panelTitle}>Select your student union</ThemedText>
+              {unions ? (
+                <ScrollView style={{ maxHeight: height * 0.6 }} keyboardShouldPersistTaps="handled">
+                  {unions.map((union) => {
+                    const isSelected = union.id === value;
+                    return (
+                      <Pressable
+                        key={union.id}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: isSelected }}
+                        onPress={() => {
+                          onChange(union.id);
+                          setOpen(false);
+                        }}
+                        style={[styles.option, isSelected && { borderColor: theme.primary }]}>
+                        <ThemedText type={isSelected ? 'default' : 'small'} style={isSelected && styles.optionSelected}>
+                          {union.name}
+                        </ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              ) : (
+                <ActivityIndicator color={theme.primary} style={styles.loading} />
+              )}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {error ? (
         <ThemedText type="small" themeColor="danger">
@@ -98,11 +112,23 @@ const styles = StyleSheet.create({
   triggerText: {
     flex: 1,
   },
-  panel: {
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  // Full width, pinned to the bottom, rounded on top only
+  sheet: {
+    width: '100%',
     borderTopWidth: 3,
-    borderRadius: 16,
-    paddingTop: Spacing.two,
-    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: Spacing.three,
+  },
+  sheetInner: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
   },
   panelTitle: {
     fontFamily: BrandFonts.bold,
@@ -110,9 +136,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     textAlign: 'center',
     marginBottom: Spacing.one,
-  },
-  list: {
-    maxHeight: 260,
   },
   option: {
     alignItems: 'center',

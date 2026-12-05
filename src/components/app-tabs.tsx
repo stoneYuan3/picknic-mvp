@@ -2,11 +2,11 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MascotLayerHost, MascotLayerProvider } from '@/components/brand/mascot-layer';
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, MaxContentWidth, NavBarHeight, NavBumpOverhang } from '@/constants/theme';
+import { useNavBottomInset } from '@/hooks/use-nav-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 const ICONS = {
@@ -80,13 +80,13 @@ export function StaticNavBar({ active }: { active: TabName }) {
 
 function BottomNav({ children, style, ...props }: TabListProps) {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const bottomInset = useNavBottomInset();
 
   return (
     <View
       {...props}
       // TabList passes { flexDirection: 'row', justifyContent: 'space-between' }; apply it first so our layout wins
-      style={[style, styles.nav, { backgroundColor: theme.primary, paddingBottom: insets.bottom }]}>
+      style={[style, styles.nav, { backgroundColor: theme.primary, paddingBottom: bottomInset }]}>
       <View style={styles.navInner}>{children}</View>
     </View>
   );
