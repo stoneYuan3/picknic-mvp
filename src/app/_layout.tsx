@@ -1,23 +1,20 @@
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold, useFonts } from '@expo-google-fonts/poppins';
-import { DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, usePathname, type Theme } from 'expo-router';
 import Head from 'expo-router/head';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { Platform } from 'react-native';
 
 import { SplashIntro } from '@/components/splash-intro';
+import { UpdateBanner } from '@/components/update-banner';
 import { Colors } from '@/constants/theme';
+import { registerServiceWorker, useAppUpdate } from '@/lib/app-update';
 import { AuthProvider, useAuth } from '@/provider/auth-provider';
 
 SplashScreen.preventAutoHideAsync();
 
-// PWA: the service worker (dist/sw.js from scripts/pwa/generate-sw.mjs) only exists in production web builds
-function useServiceWorker() {
-  useEffect(() => {
-    if (Platform.OS !== 'web' || __DEV__ || !('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
-  }, []);
-}
+// Forms where a reload would interrupt the user: a PWA update waits for the Update bar there (src/lib/app-update.web.ts)
+const NO_AUTO_RELOAD_ROUTES = ['/donation/new', '/food-type/new', '/sign-up', '/account/name'];
 
 // Light only for now (see Colors in constants/theme.ts); navigator backgrounds match the cream palette
 const NAV_THEME: Theme = {
@@ -26,7 +23,8 @@ const NAV_THEME: Theme = {
 };
 
 export default function RootLayout() {
-  useServiceWorker();
+  // PWA: the service worker (dist/sw.js) only exists in production web builds; no-op elsewhere
+  useEffect(() => registerServiceWorker(), []);
   return (
     <ThemeProvider value={NAV_THEME}>
       {Platform.OS === 'web' ? (
@@ -47,6 +45,16 @@ export default function RootLayout() {
 function RootNavigator() {
   const { session } = useAuth();
   const [fontsLoaded, fontError] = useFonts({ Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold });
+  const pathname = usePathname();
+  const update = useAppUpdate();
+
+  // Apply a ready update at app open / resume, unless the user is on a form; the bar below offers it then
+  const applyIfSafe = useEffectEvent(() => {
+    if (!NO_AUTO_RELOAD_ROUTES.includes(pathname)) update.apply();
+  });
+  useEffect(() => {
+    if (update.ready && update.applyRequest > 0) applyIfSafe();
+  }, [update.ready, update.applyRequest]);
 
   // Keep the native splash up until the fonts are ready; the splash intro hides it on layout.
   // If they fail to load (e.g. offline without the service worker cache), carry on with system fonts.
@@ -77,6 +85,7 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       <SplashIntro />
+      {update.ready ? <UpdateBanner onUpdate={update.apply} /> : null}
     </>
   );
 }

@@ -1,0 +1,24 @@
+
+image (12).png
+the select student union drop down should come up from the bottom of the screen like a native phone dropdown, and should leave no margin on left and right
+
+IMG_4732.HEIC
+the black line on bottom of the phone is too close to bottom nav UI, the design (home.png) have specified the black line's margin
+
+
+IMG_4737.PNG
+the food photo should maintain the same size as the placeholder regardless of image size
+
+
+IMG_4738.PNG
+it is reported on some device that the vote and close button is not in the viewport when user lands in (they need to scroll down)
+
+
+IMG_4739.PNG
+Sometimes user haven't fill anything in the donation form yet but this still shows up, which is a bit annoying. change it so it only show up when user has filled something in the form
+
+IMG_4740.PNG
+it is reported from 1 device that they land on the 2nd step of donation at the bottom & need to scroll up to see the title - not sure if this is a legit bug, check
+
+IMG_4741.PNG
+Mascot is too below - check Donation – Item Details (Step 2) (1).png for mascot's correct position

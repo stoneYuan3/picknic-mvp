@@ -4,7 +4,8 @@
 // Fonts live under dist/assets/node_modules/, which Workbox skips by default; without them a cold start offline
 // never gets past the splash screen.
 // Push and notification-click handlers come from public/push-sw.js.
-// Supabase data and auth requests are never cached. A new version applies on the next app open.
+// Supabase data and auth requests are never cached. A new version waits (skipWaiting: false) until the app applies it
+// on the next open or resume, or from the Update bar on a form: src/lib/app-update.web.ts.
 import { generateSW } from 'workbox-build';
 
 const { count, size, warnings } = await generateSW({

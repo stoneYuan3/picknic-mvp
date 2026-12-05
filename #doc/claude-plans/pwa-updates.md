@@ -20,18 +20,20 @@ This takes over registration from `_layout.tsx`.
 - `registerServiceWorker()`:
   - **When it runs:** production web builds only (the current guards: not `__DEV__`, `serviceWorker` in navigator).
   - **Registration:** `register('/sw.js')`, then watch for a waiting worker in `registration.waiting` and through `updatefound` → the installing worker's `statechange` reaching `installed` while `navigator.serviceWorker.controller` exists. That last condition skips the very first install.
-  - **Update checks:** `registration.update()` on every `visibilitychange` to visible, throttled to once per 60 s, and errors are ignored, because offline is normal.
-- **State:** a small external store (`subscribe` / `getSnapshot`, used with `useSyncExternalStore`) that says whether an update is ready.
-- **`applyUpdate()`:** posts `{ type: 'SKIP_WAITING' }` to the waiting worker. On `controllerchange` it calls `location.reload()` once, behind a guard flag.
-- **`useAppUpdate()`** returns `{ ready, apply }`.
+  - **Update checks:** `registration.update()` on every `visibilitychange` to visible, throttled to once per 60 s, and errors are ignored, because offline is normal. Registering counts as the first check (it already makes the browser fetch `sw.js`), so the first resume doesn't check twice.
+- **State:** a small external store (`subscribe` / `getSnapshot`, used with `useSyncExternalStore`): `ready` (an update is waiting) and `applyRequest`, a counter that goes up at each moment the update may apply by itself:
+  - the update becomes ready within 10 s of the app opening or coming to the foreground (the check starts at resume and the download takes a few seconds, so without this window an update would only apply on the resume after that), or
+  - the app comes to the foreground while an update is already waiting.
+- **`applyUpdate()`:** sets a `reloading` flag and posts `{ type: 'SKIP_WAITING' }` to the waiting worker. The `controllerchange` listener reloads once, and only when that flag is set: with `clientsClaim: true` the very first install fires `controllerchange` too, and must not reload.
+- **`useAppUpdate()`** returns `{ ready, applyRequest, apply }`.
 
 ### 2. Applying it, in the root layout ([src/app/_layout.tsx](src/app/_layout.tsx))
 - Replace `useServiceWorker()` with `registerServiceWorker()` in the same effect.
-- **Applying automatically:** when an update is ready and the app is opened or comes back to the foreground, apply it straight away, unless the current route is a form where reloading would interrupt the user: `/donation/new` and `/food-type/new` (`usePathname()`). Drafts already survive a reload, but a reload in the middle of a form is jarring. A reload at app open is a short splash.
+- **Applying automatically:** each time `applyRequest` goes up, apply the update straight away, unless the current route is a form where reloading would interrupt the user: `NO_AUTO_RELOAD_ROUTES` = `/donation/new`, `/food-type/new`, `/sign-up`, `/account/name` (`usePathname()`, read through `useEffectEvent`). Drafts already survive a reload, but a reload in the middle of a form is jarring. A reload at app open is a short splash.
 - **Otherwise, an update bar:** a small bar, "A new version of PickNic is ready", with an **Update** button that calls `apply`.
-  - Shown only while `ready` is true and the user is on one of those form routes, or while the update is ready during use and they haven't backgrounded the app yet.
+  - Shown whenever `ready` is true and the update wasn't applied by itself (on a form, or found more than 10 s after open/resume). It stays until **Update** is tapped or the next resume applies it.
   - Shown above the app's content, under the top safe area.
-  - New component `src/components/update-banner.tsx`, styled with the theme: `primary` background and white text, or `primaryText` on cream, following the contrast rule.
+  - New component `src/components/update-banner.tsx`: `primary` background with `onPrimary` (black) text, like the primary buttons, and a white Update pill with `primaryText`.
 
 ### 3. Comments and docs
 - [scripts/pwa/generate-sw.mjs](scripts/pwa/generate-sw.mjs): replace "A new version applies on the next app open" with how it really works now, pointing to `src/lib/app-update.web.ts`.
@@ -50,5 +52,7 @@ Phones still on the current build don't have this code yet. For this one deploy,
    - Open the app and sign in.
    - Change some visible text, rebuild into the same `dist`, then switch away from the tab and back. Expect an automatic reload into the new text, still signed in.
    - Repeat while on `/donation/new` with a draft half-filled. Expect the bar instead of a reload. Tapping **Update** reloads, the draft is still there, and the user is still signed in.
-3. Offline: with the network off, open and resume the app. There are no errors or reload loops, and the app works as before.
-4. On a test phone with the installed PWA, after deploying to Vercel: deploy a visible change, then bring the app back to the foreground. It updates within a few seconds, still signed in.
+3. Leave the app in the foreground for more than 10 s, then rebuild and trigger a check (DevTools → Application → Service Workers → Update). Expect the bar, not a reload.
+4. The first visit to a fresh origin doesn't reload.
+5. Offline: with the network off, open and resume the app. There are no errors or reload loops, and the app works as before.
+6. On a test phone with the installed PWA, after deploying to Vercel: deploy a visible change, then bring the app back to the foreground. It updates within a few seconds, still signed in.
