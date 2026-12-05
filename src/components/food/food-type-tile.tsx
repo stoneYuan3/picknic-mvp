@@ -137,9 +137,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  // Borderless yellow circle with the designer's check icon, overhanging the tile's top-right corner
+  // Borderless yellow circle with the designer's check icon, overhanging the tile's top-right corner. zIndex: iOS
+  // Safari can paint the clipped photo layer (its image fades in) over a later sibling without one.
   voted: {
     position: 'absolute',
+    zIndex: 1,
+    elevation: 1,
     top: -8,
     right: -6,
     width: 30,
