@@ -14,7 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { BrandFonts, MaxContentWidth, NavBumpOverhang, Spacing } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { refreshFoodCatalog, useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { foodPhotoUrl } from '@/lib/food-photos';
@@ -118,7 +118,7 @@ export default function RequestFoodTypeScreen() {
   return (
     <ThemedView style={styles.fill}>
       {/* The nav bar handles the bottom safe area */}
-      <SafeAreaView style={styles.fill} edges={['top']}>
+      <SafeAreaView style={styles.form} edges={['top']}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
             {step !== 3 ? (
@@ -136,14 +136,16 @@ export default function RequestFoodTypeScreen() {
         </View>
 
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={[styles.body, step === 1 && styles.bodyFill]}
+            keyboardShouldPersistTaps="handled">
             {step === 1 ? (
               <>
                 <Heading
                   title="Photo of Item"
                   helper="Take or choose a photo that shows what this food looks like. Everyone will see it on the Vote and Donation pages."
                 />
-                <PhotoStep ref={photoStep} kind="food" photoRef={photoRef} onCapture={capture} />
+                <PhotoStep ref={photoStep} kind="food" fill photoRef={photoRef} onCapture={capture} />
               </>
             ) : step === 2 ? (
               <>
@@ -383,11 +385,21 @@ const styles = StyleSheet.create({
     minHeight: 96,
     textAlignVertical: 'top',
   },
-  // The nav bar's bump rises NavBumpOverhang above the bar, so the buttons sit clear of it
+  // Just above the bar (Item Details (Step 2) mockup): the buttons overlap the active tab's bump and are drawn
+  // over it (form's zIndex)
   footer: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two + Spacing.one,
-    paddingBottom: Spacing.two + Spacing.one + NavBumpOverhang,
+    paddingBottom: Spacing.two,
+  },
+  // Above StaticNavBar, its later sibling, so the footer buttons cover the bump
+  form: {
+    flex: 1,
+    zIndex: 1,
+  },
+  // Step 1: the content fills the screen so the photo frame can take what's left (PhotoStep's fill)
+  bodyFill: {
+    flexGrow: 1,
   },
   footerInner: {
     width: '100%',

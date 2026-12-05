@@ -16,7 +16,7 @@ import { DONATION_GRADIENTS, StepProgress } from '@/components/donate/step-progr
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
-import { BrandFonts, MaxContentWidth, NavBumpOverhang, Spacing } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useFoodCatalog } from '@/hooks/use-food-catalog';
 import { useTheme } from '@/hooks/use-theme';
 import { isEmptyDraft, photoOf, STEP_COPY, STEPS, withPhoto, type PhotoStepKind, type Step } from '@/lib/donations/steps';
@@ -298,7 +298,7 @@ export default function NewDonationScreen() {
   return (
     <ThemedView style={styles.fill}>
       {/* The nav bar handles the bottom safe area */}
-      <SafeAreaView style={styles.fill} edges={['top']}>
+      <SafeAreaView style={styles.form} edges={['top']}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <Pressable
@@ -352,7 +352,7 @@ export default function NewDonationScreen() {
             {/* Keyed per item and step, so each step opens at the top instead of at the last step's scroll offset */}
             <ScrollView
               key={`${current.id}-${step}`}
-              contentContainerStyle={styles.body}
+              contentContainerStyle={[styles.body, step === 1 && styles.bodyFill]}
               keyboardShouldPersistTaps="handled">
               {step !== 2 ? (
                 <View style={styles.stepHeading}>
@@ -371,6 +371,7 @@ export default function NewDonationScreen() {
                   ref={itemPhotoRef}
                   key={`${current.id}-food`}
                   kind="food"
+                  fill
                   photoRef={photoOf(current, 'food')}
                   onCapture={(ref) => capturePhoto('food', ref)}
                   error={errors.foodPhoto}
@@ -505,11 +506,21 @@ const styles = StyleSheet.create({
   itemCount: {
     marginTop: -Spacing.two,
   },
-  // The nav bar's bump rises NavBumpOverhang above the bar, so the buttons sit clear of it
+  // Just above the bar (Item Details (Step 2) mockup): the buttons overlap the active tab's bump and are drawn
+  // over it (form's zIndex)
   footer: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two + Spacing.one,
-    paddingBottom: Spacing.two + Spacing.one + NavBumpOverhang,
+    paddingBottom: Spacing.two,
+  },
+  // Above StaticNavBar, its later sibling, so the footer buttons cover the bump
+  form: {
+    flex: 1,
+    zIndex: 1,
+  },
+  // Step 1: the content fills the screen so the photo frame can take what's left (PhotoStep's fill)
+  bodyFill: {
+    flexGrow: 1,
   },
   footerInner: {
     width: '100%',

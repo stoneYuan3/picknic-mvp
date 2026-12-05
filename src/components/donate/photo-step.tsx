@@ -26,12 +26,13 @@ type PhotoStepProps = {
   onCapture: (ref: string) => void; // the parent swaps it in and deletes any photo it replaces
   error?: string;
   compact?: boolean; // step 2: a shorter, tinted frame with a "Take a clear photo" caption (two frames per screen)
+  fill?: boolean; // the frame takes the height left in a flexGrow parent, so the step fits the screen (step 1)
 };
 
 // One photo in a framed area; the whole frame is the button (donation notes), camera only. Label photos (nutrition,
 // ingredients) go through the quality-checked guided camera on the web; the item photo and native builds use the
 // system camera.
-export function PhotoStep({ ref, kind, photoRef, onCapture, error, compact }: PhotoStepProps) {
+export function PhotoStep({ ref, kind, photoRef, onCapture, error, compact, fill }: PhotoStepProps) {
   const theme = useTheme();
   const uri = useStoredPhoto(photoRef);
   const [busy, setBusy] = useState(false);
@@ -83,7 +84,7 @@ export function PhotoStep({ ref, kind, photoRef, onCapture, error, compact }: Ph
   const frameColor = error && !photoRef ? theme.danger : theme.primary;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, fill && styles.fillContainer]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={photoRef ? 'Retake photo' : 'Take photo'}
@@ -92,6 +93,7 @@ export function PhotoStep({ ref, kind, photoRef, onCapture, error, compact }: Ph
         style={[
           styles.frame,
           compact && styles.compactFrame,
+          fill && styles.fillFrame,
           { borderColor: frameColor, backgroundColor: compact ? theme.primarySoft : theme.background },
         ]}>
         {uri ? <Image source={{ uri }} style={styles.photo} contentFit="cover" transition={150} /> : null}
@@ -178,6 +180,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  fillContainer: {
+    flex: 1,
+  },
+  fillFrame: {
+    flex: 1,
+    aspectRatio: undefined,
+    minHeight: 240,
   },
   compactFrame: {
     aspectRatio: undefined,

@@ -1,34 +1,10 @@
-// Read-only pieces of the donation page, shared with My Donations later: photos, nutrition table, allergen tags
-import { Image } from 'expo-image';
+// Read-only pieces of the donation page, shared with My Donations later: nutrition table, allergen tags (photos: photo-gallery.tsx)
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { NUTRIENTS, formatNumber, fromPer100, type NutrientKey } from '@/lib/nutrition';
-
-// Thumbnails; cacheKey = Storage path, so a photo seen once still shows offline on native (expo-image disk cache)
-export function PhotoStrip({ paths, urls, size = 120 }: { paths: string[]; urls: Record<string, string>; size?: number }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.photos}>
-      {paths.map((path) => (
-        <View key={path} style={[styles.photo, { width: size, height: size, backgroundColor: theme.backgroundElement }]}>
-          {urls[path] ? (
-            <Image
-              source={{ uri: urls[path], cacheKey: path }}
-              cachePolicy="disk"
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              transition={150}
-              accessibilityIgnoresInvertColors
-            />
-          ) : null}
-        </View>
-      ))}
-    </View>
-  );
-}
 
 export function TagList({ labels, empty }: { labels: string[]; empty: string }) {
   const theme = useTheme();
@@ -89,15 +65,6 @@ export function NutritionTable({ values, servingQuantity, servingUnit, servingSi
 }
 
 const styles = StyleSheet.create({
-  photos: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.three,
-  },
-  photo: {
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
   tags: {
     flexDirection: 'row',
     flexWrap: 'wrap',

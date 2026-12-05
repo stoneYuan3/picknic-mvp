@@ -70,8 +70,8 @@ const styles = StyleSheet.create({
   // Resting on the bottom edge with its face in view, a little off the right edge (Item Details (Step 2) mockup)
   mascot: {
     position: 'absolute',
-    right: -MASCOT_WIDTH * 0.15,
-    bottom: -Spacing.one,
+    right: -MASCOT_WIDTH * 0.15 - 10,
+    bottom: -Spacing.one - 10,
     width: MASCOT_WIDTH,
     height: MASCOT_WIDTH / MASCOT_ASPECT,
   },

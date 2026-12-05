@@ -1,0 +1,12 @@
+IMG_4743.PNG
+it would be great of height of the camera section can adapt to screenheight so it is always 100% in viewport
+
+IMG_4744.PNG
+revise donated page item UI - let it have similar UI as the food type detail page. display the 3 images on top in a slider, food photo image first, nutrition label second, ingredient third, when tapped, open the image up in a fullscreen modal like in gallery. 
+
+display item info below the image slider, drop the Donation title, let food item use the same weight as the Donation title, display donated by and time below the food item title in its current weight, then food type and expiration date.
+
+IMG_4745.PNG
+gap between the button group and bottom nav is too wide - Donation – Item Details (Step 2) (1).png shows the correct ui. in terms of z-index button group should be higher than bottom nav. this issue occurs for all steps in donation flow form and request item form
+
+the mascot on the donation-card still need adjustment, try move it 10px further right ward 10px further down ward 

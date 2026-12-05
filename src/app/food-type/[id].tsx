@@ -9,6 +9,7 @@ import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
+import { DetailRow } from '@/components/ui/detail-row';
 import { ConfirmDialog } from '@/components/vote/confirm-dialog';
 import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
 import { formatCountdown, useCountdownToCampusMidnight } from '@/hooks/use-countdown';
@@ -138,16 +139,6 @@ export default function FoodTypeScreen() {
   );
 }
 
-function DetailRow({ label, value, last }: { label: string; value: string; last?: boolean }) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.row, !last && { borderBottomWidth: 1.5, borderBottomColor: theme.primary }]}>
-      <ThemedText style={styles.rowLabel}>{label}</ThemedText>
-      <ThemedText style={styles.rowValue}>{value}</ThemedText>
-    </View>
-  );
-}
-
 // The photo takes 40% of the screen, within these bounds
 const HERO_MIN = 220;
 const HERO_MAX = 360;
@@ -199,25 +190,6 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.semiBold,
     fontSize: 22,
     lineHeight: 30,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: Spacing.four,
-    paddingVertical: Spacing.three,
-    marginHorizontal: Spacing.two,
-  },
-  rowLabel: {
-    fontSize: 18,
-    lineHeight: 26,
-    flexShrink: 0,
-    maxWidth: '40%',
-  },
-  rowValue: {
-    flex: 1,
-    fontSize: 18,
-    lineHeight: 26,
-    textAlign: 'right',
   },
   // Pinned below the scroll, in the same column as the sheet
   action: {
