@@ -311,7 +311,7 @@ export function GuidedCamera({ visible, kind, onCaptured, onCancel, onFallback }
             <View style={styles.permission}>
               <ThemedText style={[styles.lightText, styles.center]}>
                 {status === 'denied'
-                  ? 'PickNic needs camera access to guide your photo. Allow the camera in your browser settings, or use your phone’s camera instead.'
+                  ? 'Picknic needs camera access to guide your photo. Allow the camera in your browser settings, or use your phone’s camera instead.'
                   : 'The guided camera isn’t available here. You can still use your phone’s camera.'}
               </ThemedText>
               <Button title="Use phone camera" onPress={onFallback} />

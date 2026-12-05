@@ -19,7 +19,7 @@ type MascotProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-// The PickNic basket mascot, optionally saying something
+// The Picknic basket mascot, optionally saying something
 export function Mascot({ bubble, bubbleVariant = 'accent', width = 180, height = width / ASPECT, style }: MascotProps) {
   const theme = useTheme();
   const bubbleColors =

@@ -16,7 +16,7 @@ export function UpdateBanner({ onUpdate }: { onUpdate: () => void }) {
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + Spacing.two }]}>
       <View style={[styles.bar, { backgroundColor: theme.primary }]}>
         <ThemedText type="small" style={[styles.message, { color: theme.onPrimary }]}>
-          A new version of PickNic is ready
+          A new version of Picknic is ready
         </ThemedText>
         <Pressable
           accessibilityRole="button"

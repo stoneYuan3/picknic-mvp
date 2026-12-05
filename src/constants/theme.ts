@@ -7,7 +7,7 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-// PickNic palette from the UI overhaul (#doc/assets/new-ui, new-ui-examples). Light only for now: `dark` points at
+// Picknic palette from the UI overhaul (#doc/assets/new-ui, new-ui-examples). Light only for now: `dark` points at
 // the same colours so every useTheme() caller keeps working; give it its own palette once one is designed.
 const palette = {
   text: '#1A1A1A',

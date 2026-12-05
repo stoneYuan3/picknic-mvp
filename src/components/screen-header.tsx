@@ -11,7 +11,7 @@ type ScreenHeaderProps = {
   right?: ReactNode; // e.g. the notification bell on Home
 };
 
-// PickNic wordmark (with an optional action on the right), then the screen title
+// Picknic wordmark (with an optional action on the right), then the screen title
 export function ScreenHeader({ title, subtitle, right }: ScreenHeaderProps) {
   return (
     <View style={styles.container}>

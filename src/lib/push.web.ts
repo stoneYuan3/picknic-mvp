@@ -51,7 +51,7 @@ export async function enablePush(): Promise<boolean> {
   if (permission !== 'granted') return false;
 
   const registration = await navigator.serviceWorker.getRegistration();
-  if (!registration) throw new PushError('Alerts aren’t available yet. Reopen PickNic and try again.');
+  if (!registration) throw new PushError('Alerts aren’t available yet. Reopen Picknic and try again.');
 
   const subscription =
     (await registration.pushManager.getSubscription()) ??

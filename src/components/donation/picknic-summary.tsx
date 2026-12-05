@@ -14,14 +14,14 @@ const DISCLAIMER =
   'This summary is crowd-sourced from Open Food Facts and may be incomplete or not match this package. ' +
   'You are responsible for checking the package, nutrition label and ingredient photos yourself, especially for allergies.';
 
-// "PickNic Summary": nutrition and allergens for the donation's barcode, fetched live from Open Food Facts
-export function PickNicSummary({ barcode, allergens }: { barcode: string; allergens: Allergen[] }) {
+// "Picknic Summary": nutrition and allergens for the donation's barcode, fetched live from Open Food Facts
+export function PicknicSummary({ barcode, allergens }: { barcode: string; allergens: Allergen[] }) {
   const theme = useTheme();
   const { result, loading, reload } = useOffSummary(barcode);
   const label = (code: string) => allergens.find((a) => a.code === code)?.label ?? code;
 
   return (
-    <FormField label="PickNic Summary">
+    <FormField label="Picknic Summary">
       <Notice text={DISCLAIMER} />
 
       {loading ? <ActivityIndicator color={theme.primary} style={styles.loading} /> : null}

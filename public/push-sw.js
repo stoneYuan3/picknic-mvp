@@ -11,7 +11,7 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(
     self.registration.showNotification(data.title || 'An Item is Donated', {
-      body: data.body || 'Open PickNic to see what’s in the fridge.',
+      body: data.body || 'Open Picknic to see what’s in the fridge.',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       // Several donations syncing at once collapse into one notification per tag; "your pick was donated"

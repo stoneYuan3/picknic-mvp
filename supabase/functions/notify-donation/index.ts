@@ -15,7 +15,7 @@ const PAGE_SIZE = 500;
 // B: everyone else. The tag lets the service worker collapse several of these into one notification.
 const GENERAL_PAYLOAD = JSON.stringify({
   title: 'An Item is Donated',
-  body: 'Open PickNic to see what’s in the fridge.',
+  body: 'Open Picknic to see what’s in the fridge.',
   url: '/feed',
   tag: 'new-donation',
 });

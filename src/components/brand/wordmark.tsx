@@ -11,7 +11,7 @@ export function Wordmark({ width = 160 }: { width?: number }) {
       style={{ width, height: width / ASPECT }}
       contentFit="contain"
       accessibilityRole="image"
-      accessibilityLabel="PickNic"
+      accessibilityLabel="Picknic"
     />
   );
 }

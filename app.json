@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "PickNic",
+    "name": "Picknic",
     "slug": "picknic-mvp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -22,8 +22,8 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "PickNic",
-      "shortName": "PickNic",
+      "name": "Picknic",
+      "shortName": "Picknic",
       "themeColor": "#61B9B0",
       "backgroundColor": "#FFFBF4"
     },
@@ -43,15 +43,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "PickNic uses the camera to photograph donations and scan barcodes.",
+          "cameraPermission": "Picknic uses the camera to photograph donations and scan barcodes.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "PickNic lets you choose donation photos from your library.",
-          "cameraPermission": "PickNic uses the camera to photograph donations."
+          "photosPermission": "Picknic lets you choose donation photos from your library.",
+          "cameraPermission": "Picknic uses the camera to photograph donations."
         }
       ]
     ],

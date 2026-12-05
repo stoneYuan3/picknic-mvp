@@ -49,9 +49,9 @@ export function NotificationSwitch() {
   }
 
   const helper = !supported
-    ? 'Add PickNic to your Home Screen to get alerts.'
+    ? 'Add Picknic to your Home Screen to get alerts.'
     : permission === 'denied'
-      ? 'Notifications are blocked. Allow them for PickNic in your browser or phone settings.'
+      ? 'Notifications are blocked. Allow them for Picknic in your browser or phone settings.'
       : 'Get a notification whenever someone donates an item.';
 
   return (

@@ -1,4 +1,4 @@
-// Live Open Food Facts lookup for the "PickNic Summary" on the donation page (v3). Data is ODbL-licensed and
+// Live Open Food Facts lookup for the "Picknic Summary" on the donation page (v3). Data is ODbL-licensed and
 // crowd-sourced; the page says so and asks viewers to check the package themselves.
 import { candidateCodes } from '@/lib/barcode';
 import type { NutrientKey } from '@/lib/nutrition';
@@ -16,7 +16,7 @@ const FIELDS = [
 ].join(',');
 
 // Browsers can't set User-Agent, so OFF accepts X-User-Agent (allowed by its CORS headers)
-const USER_AGENT = `PickNic/1.0 (${process.env.EXPO_PUBLIC_OFF_CONTACT || 'campus community fridge app'})`;
+const USER_AGENT = `Picknic/1.0 (${process.env.EXPO_PUBLIC_OFF_CONTACT || 'campus community fridge app'})`;
 
 // Our nutrient keys -> OFF nutriment names (per 100 g / 100 mL, grams for mg nutrients, like the DB columns)
 const NUTRIMENTS: Record<NutrientKey, string> = {

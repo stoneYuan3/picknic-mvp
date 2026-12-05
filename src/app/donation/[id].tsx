@@ -8,7 +8,7 @@ import { FormField } from '@/components/donate/form-field';
 import { Notice } from '@/components/donate/notice';
 import { NutritionTable, TagList } from '@/components/donation/donation-details';
 import { PhotoSlider, PhotoViewer, type GalleryPhoto } from '@/components/donation/photo-gallery';
-import { PickNicSummary } from '@/components/donation/picknic-summary';
+import { PicknicSummary } from '@/components/donation/picknic-summary';
 import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -46,7 +46,7 @@ function goBack() {
 }
 
 // One donation, read-only, laid out like the food type page: the photos in a slider (tap for fullscreen), then the
-// item, who donated it and when, its food type and best-before date, and the PickNic Summary for older donations
+// item, who donated it and when, its food type and best-before date, and the Picknic Summary for older donations
 // with a barcode
 export default function DonationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -137,7 +137,7 @@ function Details({ donation, photoUrls, partial }: { donation: DonationDetail; p
             {donation.barcode ? <DetailRow label="Barcode" value={donation.barcode} last /> : null}
           </View>
 
-          {donation.barcode ? <PickNicSummary barcode={donation.barcode} allergens={allergens} /> : null}
+          {donation.barcode ? <PicknicSummary barcode={donation.barcode} allergens={allergens} /> : null}
 
           {/* Donations made with an earlier form variation carry donor-entered allergens and nutrition facts */}
           {donation.allergens.length > 0 || donation.nutrition ? (

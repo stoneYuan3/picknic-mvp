@@ -1,7 +1,7 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
@@ -91,8 +91,10 @@ const styles = StyleSheet.create({
     aspectRatio: 1 / 1.1,
     borderRadius: TILE_RADIUS,
   },
+  // zIndex 0: its own stacking context, so the composited photo inside stays below the badge (iOS Safari)
   clip: {
     ...StyleSheet.absoluteFill,
+    zIndex: 0,
     borderRadius: TILE_RADIUS,
     overflow: 'hidden',
     justifyContent: 'flex-end',
@@ -137,12 +139,14 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
-  // Borderless yellow circle with the designer's check icon, overhanging the tile's top-right corner. zIndex: iOS
-  // Safari can paint the clipped photo layer (its image fades in) over a later sibling without one.
+  // Borderless yellow circle with the designer's check icon, overhanging the tile's top-right corner. iOS Safari
+  // paints the clipped photo layer (a composited layer, as its image fades in) over siblings whatever their
+  // zIndex, so on web the badge gets its own compositing layer too (translateZ).
   voted: {
     position: 'absolute',
     zIndex: 1,
     elevation: 1,
+    ...(Platform.OS === 'web' ? { transform: 'translateZ(0)' } : null),
     top: -8,
     right: -6,
     width: 30,
