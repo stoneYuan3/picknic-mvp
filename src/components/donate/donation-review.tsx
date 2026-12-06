@@ -1,5 +1,4 @@
 import { Feather } from '@react-native-vector-icons/feather';
-import { Image } from 'expo-image';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -12,7 +11,7 @@ import { BrandFonts, MaxContentWidth, NavBumpOverhang, Spacing } from '@/constan
 import type { FoodCategory, FoodType } from '@/hooks/use-food-catalog';
 import { useStoredPhoto } from '@/hooks/use-stored-photo';
 import { useTheme } from '@/hooks/use-theme';
-import { photoOf, type PhotoStepKind } from '@/lib/donations/steps';
+import { photoOf } from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 import { firstIncompleteStep, validateDraft, type FieldErrors } from '@/lib/donations/validate';
 import { track } from '@/lib/study';
@@ -27,17 +26,11 @@ type DonationReviewProps = {
   submitting: boolean;
 };
 
-const GALLERY: { kind: PhotoStepKind; target: EditTarget; label: string }[] = [
-  { kind: 'food', target: 1, label: 'Item' },
-  { kind: 'nutrition_label', target: 2, label: 'Nutrition' },
-  { kind: 'ingredients', target: 2, label: 'Ingredients' },
-];
-
 type Editing = { id: string; target: EditTarget | 'date' };
 
 // Review page (Donation – Review (Step 3).png): one card per item of this sitting. Category and Best before are
-// edited in popups, the photos keep their retake popup; Title and Package aren't editable here (Back to Item
-// Details changes them). Each card has its own safety confirmation; "Share donation" needs every item confirmed
+// edited in popups; the photos (no gallery) and the title aren't shown, and Package isn't editable here (Back
+// changes them). Each card has its own safety confirmation; "Share donation" needs every item confirmed
 // and complete. Confirmations aren't saved with the drafts, so reopening the review asks again.
 export function DonationReview({ items, foodTypes, categories, onChange, onRemove, onConfirm, submitting }: DonationReviewProps) {
   const [showErrors, setShowErrors] = useState(false);
@@ -184,16 +177,29 @@ function ReviewCard({
     <DonationCard
       foodTypeName={foodType?.name}
       category={category?.name}
-      itemName={draft.itemName}
       expiresOn={draft.expiresOn}
       sealed={draft.sealed}
       thumbUri={itemPhoto}
-      bottom={<SafetyCheck checked={confirmed} onToggle={onToggleConfirmed} />}
+      bottom={
+        <>
+          {/* The title and photos aren't shown on the card, so their problems are listed here */}
+          {errors.itemName ? (
+            <ThemedText type="small" themeColor="danger">
+              {errors.itemName} Go Back to Item Details to change it.
+            </ThemedText>
+          ) : null}
+          {photoErrors.length ? (
+            <ThemedText type="small" themeColor="danger">
+              {photoErrors.join(' ')} Go Back to add it.
+            </ThemedText>
+          ) : null}
+          <SafetyCheck checked={confirmed} onToggle={onToggleConfirmed} />
+        </>
+      }
       onEditCategory={() => onEdit('foodType')}
       onEditDate={() => onEdit('date')}
       errors={{
         category: errors.foodType,
-        title: errors.itemName ? `${errors.itemName} Go Back to Item Details to change it.` : undefined,
         date: errors.expiresOn,
         package: errors.sealed ? 'Go Back to Item Details to confirm the item is sealed.' : undefined,
       }}
@@ -222,26 +228,6 @@ function ReviewCard({
           </View>
         ) : undefined
       }
-      gallery={
-        <View style={styles.galleryBlock}>
-          <View style={styles.gallery}>
-            {GALLERY.map(({ kind, target, label }) => (
-              <GalleryPhoto
-                key={kind}
-                photoRef={photoOf(draft, kind)}
-                label={label}
-                missing={!!errors[kind === 'food' ? 'foodPhoto' : kind === 'nutrition_label' ? 'nutritionPhoto' : 'ingredientsPhoto']}
-                onPress={() => onEdit(target)}
-              />
-            ))}
-          </View>
-          {photoErrors.length ? (
-            <ThemedText type="small" themeColor="danger">
-              {photoErrors.join(' ')}
-            </ThemedText>
-          ) : null}
-        </View>
-      }
     />
   );
 }
@@ -260,34 +246,6 @@ function SafetyCheck({ checked, onToggle }: { checked: boolean; onToggle: () => 
       </View>
       <ThemedText style={styles.confirmText} themeColor="textSecondary">
         I confirm this food is safe to eat and within its best-before date.
-      </ThemedText>
-    </Pressable>
-  );
-}
-
-function GalleryPhoto({ photoRef, label, missing, onPress }: { photoRef: string | null; label: string; missing: boolean; onPress: () => void }) {
-  const theme = useTheme();
-  const uri = useStoredPhoto(photoRef);
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={photoRef ? `${label} photo. Retake` : `Add ${label.toLowerCase()} photo`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.galleryItem, pressed && styles.pressed]}>
-      <View
-        style={[
-          styles.galleryPhoto,
-          { backgroundColor: theme.backgroundElement, borderColor: missing ? theme.danger : 'transparent' },
-        ]}>
-        {uri ? (
-          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        ) : (
-          <Feather name="camera" size={22} color={missing ? theme.danger : theme.textSecondary} />
-        )}
-      </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.galleryLabel}>
-        {label}
       </ThemedText>
     </Pressable>
   );
@@ -331,31 +289,6 @@ const styles = StyleSheet.create({
   banner: {
     padding: Spacing.three,
     borderRadius: 10,
-  },
-  galleryBlock: {
-    gap: Spacing.two,
-  },
-  gallery: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  galleryItem: {
-    flex: 1,
-    gap: Spacing.one,
-  },
-  galleryPhoto: {
-    aspectRatio: 3 / 4,
-    borderRadius: 8,
-    borderWidth: 2,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  galleryLabel: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
   },
   confirmRow: {
     flexDirection: 'row',

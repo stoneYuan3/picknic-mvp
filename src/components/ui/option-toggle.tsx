@@ -11,8 +11,8 @@ type OptionToggleProps<T> = {
   onChange: (value: T) => void;
 };
 
-// Side-by-side choices (donation-item-details.png's No / Yes): the selected option is filled dark, the others
-// outlined. Used for "Is the item sealed?".
+// Side-by-side choices (ui-fix-1206 Donation – Item Details (Step 2) (1).png's No / Yes): the selected option is
+// filled teal with a bold label, the others white with a teal outline. Used for "Is the item sealed?".
 export function OptionToggle<T extends string | boolean>({ options, value, invalid, onChange }: OptionToggleProps<T>) {
   const theme = useTheme();
   return (
@@ -28,10 +28,10 @@ export function OptionToggle<T extends string | boolean>({ options, value, inval
             style={[
               styles.option,
               selected
-                ? { backgroundColor: theme.text, borderColor: theme.text }
-                : { backgroundColor: theme.surface, borderColor: invalid ? theme.danger : theme.line },
+                ? { backgroundColor: theme.primary, borderColor: theme.primary }
+                : { backgroundColor: theme.surface, borderColor: invalid ? theme.danger : theme.primary },
             ]}>
-            <ThemedText style={[styles.label, { color: selected ? theme.background : theme.textSecondary }]}>
+            <ThemedText style={[styles.label, selected && styles.labelSelected, { color: theme.text }]}>
               {option.label}
             </ThemedText>
           </Pressable>
@@ -60,5 +60,8 @@ const styles = StyleSheet.create({
     fontSize: 17,
     lineHeight: 22,
     textAlign: 'center',
+  },
+  labelSelected: {
+    fontFamily: BrandFonts.semiBold,
   },
 });

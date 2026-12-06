@@ -68,7 +68,6 @@ export default function DonationSuccessScreen() {
                   key={index}
                   foodTypeName={foodType?.name}
                   category={category?.name}
-                  itemName={item.itemName}
                   expiresOn={item.expiresOn}
                   sealed // only sealed items can be submitted
                   thumbUri={foodPhotoUrl(foodType?.photo_path ?? null)}

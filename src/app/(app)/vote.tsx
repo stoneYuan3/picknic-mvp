@@ -1,10 +1,10 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { FloatingMascot, MASCOT_CLEARANCE } from '@/components/brand/floating-mascot';
 import { RequestBubble } from '@/components/brand/request-bubble';
-import { Wordmark } from '@/components/brand/wordmark';
 import { CatalogState } from '@/components/food/catalog-state';
 import { CategoryChips } from '@/components/food/category-chips';
 import { FoodTypeTile } from '@/components/food/food-type-tile';
@@ -22,6 +22,9 @@ import { useTodayVote } from '@/hooks/use-today-vote';
 
 const COLUMNS = 3;
 const GAP = 10;
+const WORDMARK = require('@/assets/images/ui/picknic-wordmark.svg'); // ui-fix-1206 picknic.svg (vector)
+const WORDMARK_WIDTH = 130;
+const WORDMARK_ASPECT = 134 / 36; // the SVG's viewBox
 
 // Pad the last row with empty cells so tiles keep their width
 function toGridCells(items: FoodType[]): (FoodType | null)[] {
@@ -67,7 +70,13 @@ export default function VoteScreen() {
       {/* Pinned, compact header like the Donation tab's (draft-2-1202): only the grid scrolls */}
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <Wordmark width={130} />
+          <Image
+            source={WORDMARK}
+            style={{ width: WORDMARK_WIDTH, height: WORDMARK_WIDTH / WORDMARK_ASPECT }}
+            contentFit="contain"
+            accessibilityRole="image"
+            accessibilityLabel="Picknic"
+          />
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push('/vote/my-picks')}
@@ -140,6 +149,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 15 - Spacing.one, // 15px to the question, as sampled in Figma (the header's gap adds Spacing.one)
   },
   question: {
     fontFamily: BrandFonts.semiBold,

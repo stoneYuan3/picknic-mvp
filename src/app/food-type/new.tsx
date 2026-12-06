@@ -10,12 +10,14 @@ import { PhotoStep, type PhotoStepHandle } from '@/components/donate/photo-step'
 import { StepProgress } from '@/components/donate/step-progress';
 import { CategoryChips } from '@/components/food/category-chips';
 import { FoodPhoto } from '@/components/food/food-photo';
+import { FoodTypeFieldModal } from '@/components/food/food-type-field-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { BrandFonts, MaxContentWidth, Spacing } from '@/constants/theme';
-import { refreshFoodCatalog, useFoodCatalog } from '@/hooks/use-food-catalog';
+import { refreshFoodCatalog, useFoodCatalog, type FoodCategory } from '@/hooks/use-food-catalog';
+import { useStoredPhoto } from '@/hooks/use-stored-photo';
 import { useTheme } from '@/hooks/use-theme';
 import { foodPhotoUrl } from '@/lib/food-photos';
 import {
@@ -31,8 +33,8 @@ import {
 } from '@/lib/food-types';
 import { deletePhoto } from '@/lib/local-db';
 
-type Step = 1 | 2 | 3; // photo, details, confirmation
-const STEP_COUNT = 3;
+type Step = 1 | 2 | 3 | 4; // photo, details, review, confirmation
+const STEP_COUNT = 4;
 
 const emptyInput = (): FoodTypeInput => ({
   name: '',
@@ -43,8 +45,9 @@ const emptyInput = (): FoodTypeInput => ({
 });
 
 // Request a food type (custom food types, opened from the mascot's "Request" on the Vote and Donation tabs): the
-// donate flow's look, in 3 steps: one photo (camera or gallery), the details, then a confirmation with Home / Add
-// More. Needs internet: the type is created on "Submit Request" and is live for everyone straight away.
+// donate flow's look, in 4 steps: one photo (camera or gallery), the details, a review (like the donate flow's),
+// then a confirmation with Home / Add More. Needs internet: the type is created on "Confirm Request" and is live
+// for everyone straight away.
 // Plan: #doc/claude-plans/custom-food-types.md
 export default function RequestFoodTypeScreen() {
   // The tab the Request button was pressed on, highlighted in the nav bar
@@ -59,6 +62,8 @@ export default function RequestFoodTypeScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ input: FoodTypeInput; photoPath: string } | null>(null);
+  const localPhoto = useStoredPhoto(photoRef); // the review shows the photo before it's uploaded
+  const [editing, setEditing] = useState<'packageSize' | 'calories' | null>(null); // the review's open popup
 
   const errors = step === 2 && showErrors ? foodTypeErrors(input, foodTypes) : {};
 
@@ -78,9 +83,18 @@ export default function RequestFoodTypeScreen() {
     else router.replace('/donate');
   }
 
+  // Back is hidden on the confirmation, so this never steps back from a created type
   function back() {
-    if (step === 2) setStep(1);
+    if (step > 1) setStep((step - 1) as Step);
     else leave();
+  }
+
+  function review() {
+    if (Object.keys(foodTypeErrors(input, foodTypes)).length > 0) {
+      setShowErrors(true);
+      return;
+    }
+    setStep(3);
   }
 
   async function submit() {
@@ -90,6 +104,7 @@ export default function RequestFoodTypeScreen() {
     }
     if (Object.keys(foodTypeErrors(input, foodTypes)).length > 0) {
       setShowErrors(true);
+      setStep(2);
       return;
     }
     setSubmitting(true);
@@ -98,7 +113,7 @@ export default function RequestFoodTypeScreen() {
       const { photoPath } = await createFoodType({ ...input, photoRef });
       setPhotoRef(null); // uploaded and deleted locally
       setCreated({ input, photoPath });
-      setStep(3);
+      setStep(4);
       refreshFoodCatalog();
     } catch (e) {
       setSubmitError(e instanceof FoodTypeError ? e.message : 'Couldn’t add the food type. Please try again.');
@@ -121,7 +136,7 @@ export default function RequestFoodTypeScreen() {
       <SafeAreaView style={styles.form} edges={['top']}>
         <View style={styles.header}>
           <View style={styles.headerRow}>
-            {step !== 3 ? (
+            {step !== 4 ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={8} style={styles.headerSide}>
                 <Feather name="chevron-left" size={24} color={theme.text} />
                 <ThemedText style={styles.backLabel}>Back</ThemedText>
@@ -194,6 +209,43 @@ export default function RequestFoodTypeScreen() {
                   style={styles.multiline}
                 />
               </>
+            ) : step === 3 ? (
+              <>
+                <Heading title="Review your request" helper="One last look before it’s added for everyone." />
+                <FoodTypeCard
+                  name={input.name.trim()}
+                  photoUri={localPhoto}
+                  {...cardValues(input, categories)}
+                  onEditPackSize={() => setEditing('packageSize')}
+                  onEditCalories={() => setEditing('calories')}
+                />
+                {editing === 'packageSize' ? (
+                  <FoodTypeFieldModal
+                    title="Edit pack size"
+                    label="Pack size (optional)"
+                    value={input.packageSize}
+                    placeholder="e.g. 1 tub (500 g)"
+                    maxLength={PACK_SIZE_MAX}
+                    validate={(packageSize) => foodTypeErrors({ ...input, packageSize }, foodTypes).packageSize}
+                    onSave={(packageSize) => update({ packageSize })}
+                    onClose={() => setEditing(null)}
+                  />
+                ) : editing === 'calories' ? (
+                  <FoodTypeFieldModal
+                    title="Edit calories"
+                    label="Calories per serving (optional)"
+                    value={input.calories}
+                    placeholder="e.g. 200"
+                    sanitize={(text) => text.replace(/[^0-9]/g, '')}
+                    keyboardType="number-pad"
+                    inputMode="numeric"
+                    maxLength={4}
+                    validate={(calories) => foodTypeErrors({ ...input, calories }, foodTypes).calories}
+                    onSave={(calories) => update({ calories })}
+                    onClose={() => setEditing(null)}
+                  />
+                ) : null}
+              </>
             ) : created ? (
               <>
                 <View style={styles.doneHeading}>
@@ -205,10 +257,7 @@ export default function RequestFoodTypeScreen() {
                 <FoodTypeCard
                   name={created.input.name.trim()}
                   photoUri={foodPhotoUrl(created.photoPath)}
-                  category={categories.find((c) => c.id === created.input.categoryId)?.name ?? '—'}
-                  packageSize={created.input.packageSize.trim() || '—'}
-                  calories={parseCalories(created.input.calories)?.toString() ?? '—'}
-                  donationStandard={created.input.donationStandard.trim()}
+                  {...cardValues(created.input, categories)}
                 />
               </>
             ) : null}
@@ -232,13 +281,15 @@ export default function RequestFoodTypeScreen() {
                   />
                 </>
               ) : step === 2 ? (
+                <Button title="Continue" onPress={review} />
+              ) : step === 3 ? (
                 <>
                   {submitError ? (
                     <ThemedText type="small" themeColor="danger" style={styles.center}>
                       {submitError}
                     </ThemedText>
                   ) : null}
-                  <Button title="Submit Request" loading={submitting} onPress={submit} />
+                  <Button title="Confirm Request" loading={submitting} onPress={submit} />
                 </>
               ) : (
                 <View style={styles.actions}>
@@ -254,7 +305,7 @@ export default function RequestFoodTypeScreen() {
           </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
-      {/* Interactive: a tab leaves the form at once; nothing is created until "Submit Request" */}
+      {/* Interactive: a tab leaves the form at once; nothing is created until "Confirm Request" */}
       <StaticNavBar active={from === 'vote' ? 'vote' : 'donate'} />
     </ThemedView>
   );
@@ -269,6 +320,16 @@ function Heading({ title, helper }: { title: string; helper: string }) {
   );
 }
 
+// The card's detail values, shared by the review (before submitting) and the confirmation
+function cardValues(input: FoodTypeInput, categories: FoodCategory[]) {
+  return {
+    category: categories.find((c) => c.id === input.categoryId)?.name ?? '—',
+    packageSize: input.packageSize.trim() || '—',
+    calories: parseCalories(input.calories)?.toString() ?? '—',
+    donationStandard: input.donationStandard.trim(),
+  };
+}
+
 type FoodTypeCardProps = {
   name: string;
   photoUri: string | null;
@@ -276,15 +337,27 @@ type FoodTypeCardProps = {
   packageSize: string;
   calories: string;
   donationStandard: string;
+  onEditPackSize?: () => void; // review only: absent = read-only (confirmation)
+  onEditCalories?: () => void;
 };
 
-// Read-only summary in the review card's style (donation-card.tsx): photo + name, then the detail rows
-function FoodTypeCard({ name, photoUri, category, packageSize, calories, donationStandard }: FoodTypeCardProps) {
+// Summary in the review card's style (donation-card.tsx): photo + name, then the detail rows. Edit links appear
+// only where the review passes a handler.
+function FoodTypeCard({
+  name,
+  photoUri,
+  category,
+  packageSize,
+  calories,
+  donationStandard,
+  onEditPackSize,
+  onEditCalories,
+}: FoodTypeCardProps) {
   const theme = useTheme();
   const rows = [
     { label: 'Category', value: category },
-    { label: 'Pack size', value: packageSize },
-    { label: 'Calories', value: calories },
+    { label: 'Pack size', value: packageSize, onEdit: onEditPackSize },
+    { label: 'Calories', value: calories, onEdit: onEditCalories },
     { label: 'Donation standard', value: donationStandard },
   ];
   return (
@@ -306,7 +379,18 @@ function FoodTypeCard({ name, photoUri, category, packageSize, calories, donatio
             key={row.label}
             style={[styles.row, index < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: theme.inputFill }]}>
             <ThemedText style={[styles.rowLabel, { color: theme.primaryText }]}>{row.label}</ThemedText>
-            <ThemedText style={styles.rowValue}>{row.value}</ThemedText>
+            <View style={styles.valueSide}>
+              <ThemedText style={styles.rowValue}>{row.value}</ThemedText>
+              {row.onEdit ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${row.label.toLowerCase()}`}
+                  onPress={row.onEdit}
+                  hitSlop={8}>
+                  <ThemedText style={[styles.edit, { color: theme.primaryText }]}>Edit</ThemedText>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
         ))}
       </View>
@@ -451,6 +535,19 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.medium,
     fontSize: 16,
     lineHeight: 22,
+  },
+  // The value and its Edit link, as in donation-card.tsx
+  valueSide: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  edit: {
+    fontFamily: BrandFonts.medium,
+    fontSize: 16,
+    lineHeight: 22,
+    textDecorationLine: 'underline',
   },
   rowValue: {
     flexShrink: 1,

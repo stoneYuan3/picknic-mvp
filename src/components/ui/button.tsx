@@ -1,7 +1,7 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { usePathname } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type TextStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -13,9 +13,19 @@ export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   variant?: 'primary' | 'secondary';
   loading?: boolean;
   icon?: ComponentProps<typeof Feather>['name']; // drawn before the title, e.g. "camera" for Take Photo
+  labelStyle?: StyleProp<TextStyle>; // overrides the title's font, e.g. the vote modals' 18px regular
 };
 
-export function Button({ title, variant = 'primary', loading = false, disabled, icon, onPress, ...props }: ButtonProps) {
+export function Button({
+  title,
+  variant = 'primary',
+  loading = false,
+  disabled,
+  icon,
+  labelStyle,
+  onPress,
+  ...props
+}: ButtonProps) {
   const theme = useTheme();
   const pathname = usePathname();
   const isPrimary = variant === 'primary';
@@ -42,7 +52,7 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
       ) : (
         <View style={styles.content}>
           {icon ? <Feather name={icon} size={22} color={textColor} /> : null}
-          <ThemedText type="smallBold" style={[styles.label, { color: textColor }]}>
+          <ThemedText type="smallBold" style={[styles.label, { color: textColor }, labelStyle]}>
             {title}
           </ThemedText>
         </View>

@@ -1,0 +1,21 @@
+
+home-0.jpg DONE
+vote speech bubble on mascot need to have a countdown, compare with Home.jpg
+
+Request new food type page - it need a confirmation step after user fill in the details, reference the UI of donation form's confirmation, but use the current food type card design. for confirmation button, read "Confirm Request" DONE
+
+on donate item confirmation page remove the title field - dont let people double check the title they put in DONE
+
+Donation – Item Details (Step 2) (1)
+"Is the item sealed" button should follow colour scheme, check the image for its desired colour DONE
+
+On Donation page, if there is not enough content to fill in Student Also Voted For section (number of voted item is <= 6), hide the section entirely DONE
+
+View my pick button on All 3 Picks Locked modal should be 18px regular weight, same for confirming your vote modal DONE
+
+text for the mascot's speech bubble about requesting an item should be "Want an item that isn’t listed?" DONE
+
+picknic logo on vote and donation page should use picknic.svg, gap between the logo group and "What Should Go into the fridge next?" should be higher. I sampled the design in figma and it is 15px DONE
+
+on donation page the What should go in the fridge next? text is 18px, with medium weight. Donation title is 22px with semibold weight, shown in figma DONE
+

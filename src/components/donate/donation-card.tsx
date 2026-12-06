@@ -9,29 +9,26 @@ import { useTheme } from '@/hooks/use-theme';
 type DonationCardProps = {
   foodTypeName: string | undefined;
   category: string | undefined;
-  itemName: string;
   expiresOn: string | null; // YYYY-MM-DD
   sealed: boolean | undefined;
   thumbUri: string | null; // review: the donor's item photo; success: the food type icon
   top?: ReactNode; // above the header, e.g. "Item 2 · Remove"
-  gallery?: ReactNode; // review only: the donor's photos, tap to retake
   bottom?: ReactNode; // review only: last inside the card, e.g. the safety confirmation
   onEditCategory?: () => void; // absent = read-only (success page)
   onEditDate?: () => void;
-  errors?: Partial<Record<'category' | 'title' | 'date' | 'package', string>>;
+  errors?: Partial<Record<'category' | 'date' | 'package', string>>;
 };
 
-// One donated item (Donation – Review / Success mockups): "Your donation" + food type, then Category, Title,
-// Best before and Package rows. Edit links appear only where the review passes a handler.
+// One donated item (Donation – Review / Success mockups): "Your donation" + food type, then Category, Best before
+// and Package rows (no Title: donors shouldn't double-check it). Edit links appear only where the review passes a
+// handler.
 export function DonationCard({
   foodTypeName,
   category,
-  itemName,
   expiresOn,
   sealed,
   thumbUri,
   top,
-  gallery,
   bottom,
   onEditCategory,
   onEditDate,
@@ -44,11 +41,8 @@ export function DonationCard({
       {top}
       <DonationBanner foodTypeName={foodTypeName} thumbUri={thumbUri} />
 
-      {gallery}
-
       <View>
         <Row label="Category" value={category ?? '—'} onEdit={onEditCategory} error={errors.category} />
-        <Row label="Title" value={itemName.trim() || '—'} error={errors.title} />
         <Row label="Best before" value={expiresOn ?? '—'} onEdit={onEditDate} error={errors.date} />
         <Row
           label="Package"

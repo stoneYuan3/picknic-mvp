@@ -13,7 +13,7 @@ export function RequestBubble() {
   return (
     <View style={styles.bubble}>
       <ThemedText type="small" style={{ color: theme.text }}>
-        Don’t see an item listed?
+        Want an item that isn’t listed?
       </ThemedText>
       <Pressable
         accessibilityRole="button"

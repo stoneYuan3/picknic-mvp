@@ -59,10 +59,10 @@ export function ConfirmDialog({ visible, foodName, voteNumber, leftAfter, busy, 
             ) : null}
             <View style={styles.actions}>
               <View style={styles.action}>
-                <Button title="Cancel" variant="secondary" disabled={busy} onPress={onCancel} />
+                <Button title="Cancel" variant="secondary" disabled={busy} onPress={onCancel} labelStyle={styles.buttonLabel} />
               </View>
               <View style={styles.action}>
-                <Button title="Confirm" loading={busy} onPress={onConfirm} />
+                <Button title="Confirm" loading={busy} onPress={onConfirm} labelStyle={styles.buttonLabel} />
               </View>
             </View>
           </Pressable>
@@ -157,5 +157,11 @@ const styles = StyleSheet.create({
   },
   action: {
     flex: 1,
+  },
+  // ui-fix-1206: the modal's buttons read 18px regular
+  buttonLabel: {
+    fontFamily: BrandFonts.regular,
+    fontSize: 18,
+    lineHeight: 24,
   },
 });

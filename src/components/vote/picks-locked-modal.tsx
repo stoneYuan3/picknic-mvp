@@ -54,7 +54,7 @@ export function PicksLockedModal({ picks, countdown, onClose, onViewPicks }: Pic
             <CountdownBoxes countdown={countdown} />
           </View>
 
-          <Button title="View my picks" onPress={onViewPicks} />
+          <Button title="View my picks" onPress={onViewPicks} labelStyle={styles.buttonLabel} />
         </View>
       </View>
     </Modal>
@@ -114,6 +114,12 @@ const styles = StyleSheet.create({
   },
   timerLabel: {
     fontSize: 17,
+    lineHeight: 24,
+  },
+  // ui-fix-1206: the modal's buttons read 18px regular
+  buttonLabel: {
+    fontFamily: BrandFonts.regular,
+    fontSize: 18,
     lineHeight: 24,
   },
 });

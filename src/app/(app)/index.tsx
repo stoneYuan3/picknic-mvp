@@ -141,7 +141,12 @@ export default function HomeScreen() {
       </ScrollView>
       <FloatingMascot bubble={
           votesLeft === 0
-            ? `Next vote in ${formatCountdown(countdown)}`
+            ? (
+              <View style={styles.countdown}>
+                <ThemedText type="small">Your voting starts in</ThemedText>
+                <ThemedText style={styles.countdownTime}>{formatCountdown(countdown)}</ThemedText>
+              </View>
+            )
             : `You have ${votesLeft} ${votesLeft === 1 ? 'vote' : 'votes'} today!`
         } />
       <NotificationPrompt />
@@ -187,4 +192,6 @@ const styles = StyleSheet.create({
     flexBasis: 0,
     minWidth: 0,
   },
+  countdown: {alignItems: 'center'},
+  countdownTime: { fontFamily: BrandFonts.bold, fontSize: 18, lineHeight: 28 }
 });
