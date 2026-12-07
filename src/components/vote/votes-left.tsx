@@ -5,6 +5,8 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { DAILY_VOTES } from '@/lib/votes';
 
+const DOT_BORDER = '#65A6A5'; // from Figma (ui-fix 2026-12-07)
+
 // "Votes left ○○○" under the Vote page title (new-vote-ui/Voting*.png). As drawn in the mockups, a dot fills in for
 // each vote used today: none filled at the start of the day, all filled once every vote is in.
 export function VotesLeft({ used }: { used: number }) {
@@ -21,7 +23,7 @@ export function VotesLeft({ used }: { used: number }) {
         {Array.from({ length: DAILY_VOTES }, (_, i) => (
           <View
             key={i}
-            style={[styles.dot, { borderColor: theme.primary }, i < used && { backgroundColor: theme.primary }]}
+            style={[styles.dot, { borderColor: DOT_BORDER }, i < used && { backgroundColor: theme.primary }]}
           />
         ))}
       </View>
@@ -47,6 +49,6 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    borderWidth: 2.5,
+    borderWidth: 1.8,
   },
 });

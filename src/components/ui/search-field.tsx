@@ -5,6 +5,8 @@ import { BrandFonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useVoiceInput } from '@/hooks/use-voice-input';
 
+const SEARCH_FILL = '#61B9B0BD'; // translucent teal, from Figma (ui-fix 2026-12-07)
+
 type SearchFieldProps = {
   value: string;
   onChangeText: (text: string) => void;
@@ -18,7 +20,7 @@ export function SearchField({ value, onChangeText, placeholder = 'Search' }: Sea
   const voice = useVoiceInput();
 
   return (
-    <View style={[styles.search, { backgroundColor: theme.inputFill }]}>
+    <View style={[styles.search, { backgroundColor: SEARCH_FILL }]}>
       <Feather name="search" size={20} color={theme.text} />
       <TextInput
         value={value}
