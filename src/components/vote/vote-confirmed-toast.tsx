@@ -12,6 +12,7 @@ const MASCOT_WIDTH = 170;
 const MASCOT_HEIGHT = MASCOT_WIDTH / MASCOT_ASPECT;
 const MASCOT_POKE = 16; // how far the basket's handle rises above the card
 const MASCOT_OFFSET = 16; // how much of the basket's right side the card's edge cuts off (Voting (2).png)
+const MASCOT_NUDGE = 15; // pushed further into the bottom-right corner, still clipped by the card (designer, 2026-12-07)
 const EDGE = 6; // the teal bottom edge, which the basket stands on
 const RADIUS = 20;
 const AUTO_CLOSE_MS = 3000;
@@ -99,8 +100,8 @@ const styles = StyleSheet.create({
   },
   mascot: {
     position: 'absolute',
-    bottom: 0,
-    right: -MASCOT_OFFSET,
+    bottom: -MASCOT_NUDGE, // the teal edge hides the basket's bottom
+    right: -MASCOT_OFFSET - MASCOT_NUDGE,
     width: MASCOT_WIDTH,
     height: MASCOT_HEIGHT,
   },

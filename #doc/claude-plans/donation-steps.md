@@ -48,6 +48,7 @@ Titled "Review your donation". It lists **every item in this sitting** as cards 
 ## Drafts and resuming
 - Every item is a draft in the existing local drafts store, saved (debounced) on every change as today.
 - New optional `createdAt` on `DonationDraft` keeps the items in the order they were added. It's optional so older drafts still load.
+- **Removed 2026-12-07 (designer, after user tests):** there is no resume prompt any more. Opening the flow discards leftover drafts and starts over (a rejected upload reopened from Profile is kept). The original design follows.
 - **Opening the flow with unfinished drafts:** "You have N unfinished items: Continue / Start over" (today's prompt, now counting items).
   - **Continue** resumes on the first incomplete step of the first incomplete item, or on the confirmation page if all items are complete.
   - The current step is worked out from the draft's contents, so nothing extra is stored.

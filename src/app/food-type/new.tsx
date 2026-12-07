@@ -1,6 +1,6 @@
 import { Feather } from '@react-native-vector-icons/feather';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -65,6 +65,19 @@ export default function RequestFoodTypeScreen() {
   const localPhoto = useStoredPhoto(photoRef); // the review shows the photo before it's uploaded
   const [editing, setEditing] = useState<'packageSize' | 'calories' | null>(null); // the review's open popup
 
+  // Leaving through a nav-bar tab skips leave(): delete the unsubmitted photo on unmount too. The form starts over
+  // on every visit, so nothing else is kept. After "Confirm Request" photoRef is null (uploaded, deleted locally).
+  const unsentPhoto = useRef<string | null>(null);
+  useEffect(() => {
+    unsentPhoto.current = photoRef;
+  }, [photoRef]);
+  useEffect(
+    () => () => {
+      if (unsentPhoto.current) void deletePhoto(unsentPhoto.current);
+    },
+    [],
+  );
+
   const errors = step === 2 && showErrors ? foodTypeErrors(input, foodTypes) : {};
 
   function update(patch: Partial<FoodTypeInput>) {
@@ -78,8 +91,7 @@ export default function RequestFoodTypeScreen() {
   }
 
   function leave() {
-    if (photoRef) void deletePhoto(photoRef); // not submitted: nothing to keep
-    if (router.canGoBack()) router.back();
+    if (router.canGoBack()) router.back(); // the unmount cleanup deletes the unsubmitted photo
     else router.replace('/donate');
   }
 

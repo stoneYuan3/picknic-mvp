@@ -22,7 +22,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { isEmptyDraft, photoOf, STEP_COPY, STEPS, withPhoto, type PhotoStepKind, type Step } from '@/lib/donations/steps';
 import type { DonationDraft } from '@/lib/donations/types';
 import { enqueueDrafts } from '@/lib/donations/upload-queue';
-import { firstIncompleteStep, stepErrors, type FieldErrors } from '@/lib/donations/validate';
+import { stepErrors, type FieldErrors } from '@/lib/donations/validate';
 import { preloadLabelModel } from '@/lib/label-classifier';
 import { deleteDraft, deletePhoto, listDrafts, putDraft } from '@/lib/local-db';
 import { attemptOpen, endAttempt, track } from '@/lib/study';
@@ -41,27 +41,15 @@ function createDraft(foodTypeId: string | null): DonationDraft {
   };
 }
 
-const byCreation = (a: DonationDraft, b: DonationDraft) => (a.createdAt ?? a.updatedAt) - (b.createdAt ?? b.updatedAt);
-
 type Position = { kind: 'step'; index: number; step: Step } | { kind: 'review' };
-type Phase = { kind: 'loading' } | { kind: 'prompt'; existing: DonationDraft[] } | { kind: 'flow' };
-
-// Where to pick up a sitting: the first unfinished item (asking for its food type first if it has none), else
-// the review page
-function resumePosition(items: DonationDraft[]): { at: Position; pickTypeFor: string | null } {
-  for (const [index, item] of items.entries()) {
-    const missing = firstIncompleteStep(item);
-    if (missing === 'foodType') return { at: { kind: 'step', index, step: 1 }, pickTypeFor: item.id };
-    if (missing) return { at: { kind: 'step', index, step: missing }, pickTypeFor: null };
-  }
-  return { at: { kind: 'review' }, pickTypeFor: null };
-}
+type Phase = { kind: 'loading' } | { kind: 'flow' };
 
 // Donate flow (UI overhaul step 3): 3 steps per item (photo of the item, both label photos, details), "Share
 // Another Item" for another package of the same food type, then one review page for the sitting. The food type is picked on the Donation tab;
 // an item without one gets the picker in a modal. Every item is a local draft saved on each change, so the
-// whole flow works offline and survives closing. Opened from the Donation tab (foodTypeId) or a rejected upload
-// reopened from Profile (draftId: straight to the review page).
+// whole flow works offline. Leaving the form starts over next time: there's no "unfinished item" prompt (it confused
+// donors in user tests), so drafts left from an earlier visit are discarded on open. Opened from the Donation tab
+// (foodTypeId) or a rejected upload reopened from Profile (draftId: straight to the review page, that item only).
 export default function NewDonationScreen() {
   const { foodTypeId, draftId } = useLocalSearchParams<{ foodTypeId?: string; draftId?: string }>();
   const theme = useTheme();
@@ -103,19 +91,13 @@ export default function NewDonationScreen() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const all = (await listDrafts()).sort(byCreation);
+      const all = await listDrafts();
       if (cancelled) return;
-      // Drafts with nothing entered (left on step 1 before any photo) aren't worth a "You have an unfinished item"
-      // prompt: drop them quietly (ui-fix-1205)
-      const existing = all.filter((d) => !isEmptyDraft(d));
-      all.filter(isEmptyDraft).forEach((d) => void discardDraft(d));
-      if (draftId && existing.length) {
-        begin(existing, { kind: 'review' }); // a reopened upload: fix it on the review page
-      } else if (existing.length) {
-        setPhase({ kind: 'prompt', existing });
-      } else {
-        startFresh();
-      }
+      // Every visit starts over; only a rejected upload reopened from Profile is kept, to fix on the review page
+      const reopened = draftId ? all.find((d) => d.id === draftId) : undefined;
+      all.filter((d) => d !== reopened).forEach((d) => void discardDraft(d));
+      if (reopened) begin([reopened], { kind: 'review' });
+      else startFresh();
     })();
     return () => {
       cancelled = true;
@@ -136,16 +118,6 @@ export default function NewDonationScreen() {
     const draft = createDraft(foodTypeId ?? null);
     void putDraft(draft);
     begin([draft], { kind: 'step', index: 0, step: 1 }, draft.foodTypeId ? null : draft.id);
-  }
-
-  function resume(existing: DonationDraft[]) {
-    const { at, pickTypeFor: pickFor } = resumePosition(existing);
-    begin(existing, at, pickFor);
-  }
-
-  async function startOver(existing: DonationDraft[]) {
-    for (const old of existing) await discardDraft(old);
-    startFresh();
   }
 
   async function discardDraft(draft: DonationDraft) {
@@ -238,7 +210,7 @@ export default function NewDonationScreen() {
       return;
     }
     if (position.index === 0) {
-      leave(); // drafts stay saved for next time
+      leave(); // the drafts are discarded when the form next opens: it starts over
       return;
     }
     dropEmptyLaterItem(position.index);
@@ -303,7 +275,7 @@ export default function NewDonationScreen() {
           <View style={styles.headerRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Back (your items are saved)"
+              accessibilityLabel="Back"
               onPress={back}
               hitSlop={8}
               style={styles.headerSide}>
@@ -320,20 +292,6 @@ export default function NewDonationScreen() {
         </View>
 
         {phase.kind === 'loading' ? <ActivityIndicator color={theme.primary} style={styles.loading} /> : null}
-
-        {phase.kind === 'prompt' ? (
-          <View style={styles.prompt}>
-            <ThemedText type="title">
-              You have {phase.existing.length === 1 ? 'an unfinished item' : `${phase.existing.length} unfinished items`}
-            </ThemedText>
-            <ThemedText themeColor="textSecondary">
-              {phase.existing.map((d) => d.itemName.trim() || 'Untitled item').join(', ')} · last edited{' '}
-              {new Date(Math.max(...phase.existing.map((d) => d.updatedAt))).toLocaleString()}
-            </ThemedText>
-            <Button title="Continue" onPress={() => resume(phase.existing)} />
-            <Button title="Start over" variant="secondary" onPress={() => startOver(phase.existing)} />
-          </View>
-        ) : null}
 
         {phase.kind === 'flow' && position.kind === 'review' ? (
           <DonationReview
@@ -428,7 +386,7 @@ export default function NewDonationScreen() {
           />
         ) : null}
       </SafeAreaView>
-      {/* Interactive: a tab leaves the form at once (the items are already saved as drafts) */}
+      {/* Interactive: a tab leaves the form at once, and it starts over next time */}
       <StaticNavBar active="donate" />
     </ThemedView>
   );
@@ -473,14 +431,6 @@ const styles = StyleSheet.create({
   },
   loading: {
     marginTop: Spacing.five,
-  },
-  prompt: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.four,
-    gap: Spacing.three,
   },
   body: {
     width: '100%',
