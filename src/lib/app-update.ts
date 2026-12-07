@@ -4,6 +4,7 @@
 export type AppUpdateState = {
   ready: boolean;
   applyRequest: number;
+  applying: boolean;
 };
 
 export function registerServiceWorker(): void {}
@@ -11,5 +12,5 @@ export function registerServiceWorker(): void {}
 export function applyUpdate(): void {}
 
 export function useAppUpdate() {
-  return { ready: false, applyRequest: 0, apply: applyUpdate };
+  return { ready: false, applyRequest: 0, applying: false, apply: applyUpdate };
 }

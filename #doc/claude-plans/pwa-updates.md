@@ -43,6 +43,9 @@ This takes over registration from `_layout.tsx`.
 - The `localStorage` session, the IndexedDB drafts, the upload queue and the study event queue are never touched by an update.
 - The offline cold start keeps working, because the precache is unchanged.
 
+## Follow-up: Update always reloads (2026-12-07)
+On an Android phone the bar stayed up and Update did nothing: either no waiting worker was left (it had activated by itself or been replaced), so `applyUpdate()` returned silently, or `controllerchange` never reached the page. `applyUpdate()` now reloads straight away when nothing is waiting, and otherwise on whichever comes first: the worker reaching `activated`, `controllerchange`, or a 4 s timeout. The pill shows a spinner meanwhile, and a check that finds nothing waiting any more clears the bar.
+
 ## One-time caveat
 Phones still on the current build don't have this code yet. For this one deploy, close the app fully, reopen it, close it and reopen it again. Don't clear data. Every deploy after that updates by itself.
 

@@ -85,7 +85,7 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack>
       <SplashIntro />
-      {update.ready ? <UpdateBanner onUpdate={update.apply} /> : null}
+      {update.ready ? <UpdateBanner applying={update.applying} onUpdate={update.apply} /> : null}
     </>
   );
 }
