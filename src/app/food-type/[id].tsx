@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { StaticNavBar } from '@/components/app-tabs';
 import { Mascot } from '@/components/brand/mascot';
 import { FoodPhoto } from '@/components/food/food-photo';
 import { ThemedText } from '@/components/themed-text';
@@ -22,7 +23,8 @@ import { castVote, VoteError } from '@/lib/votes';
 // Food type page (draft-2-1202 Item detail page.png): photo (or the mascot placeholder) with the basket saying the
 // calories of one serving, then Pack Size and Donation Standard, and where one of today's 3 votes is cast.
 // The buttons are pinned below the scrolling details so they're on screen on short phones too (ui-fix-1205).
-// After voting it returns to the Vote page with ?voted=<id>&left=<n>, which shows the confirmation.
+// After voting it returns to the Vote page with ?voted=<id>&left=<n>, which shows the confirmation. The nav bar shows
+// with Vote highlighted (designer, 2026-12-08), like the donation and Request forms; the buttons are medium weight.
 export default function FoodTypeScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
@@ -62,65 +64,69 @@ export default function FoodTypeScreen() {
 
   return (
     <ThemedView style={styles.fill}>
-      <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} bounces={false}>
-        <View style={[styles.hero, { height: heroHeight, backgroundColor: theme.backgroundElement }]}>
-          {foodType || !loading ? <FoodPhoto uri={uri} /> : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={back}
-            style={[styles.back, { top: insets.top + Spacing.three, backgroundColor: theme.background }]}>
-            <Feather name="arrow-left" size={24} color={theme.text} />
-          </Pressable>
-          <Mascot
-            width={120}
-            height={95}
-            bubble={foodType?.calories != null ? `Calories: ${foodType.calories}` : undefined}
-            style={styles.mascot}
-          />
-        </View>
+      <View style={styles.form}>
+        <ScrollView style={styles.fill} contentContainerStyle={styles.scroll} bounces={false}>
+          <View style={[styles.hero, { height: heroHeight, backgroundColor: theme.backgroundElement }]}>
+            {foodType || !loading ? <FoodPhoto uri={uri} /> : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              onPress={back}
+              style={[styles.back, { top: insets.top + Spacing.three, backgroundColor: theme.background }]}>
+              <Feather name="arrow-left" size={24} color={theme.text} />
+            </Pressable>
+            <Mascot
+              width={120}
+              height={95}
+              bubble={foodType?.calories != null ? `Calories: ${foodType.calories}` : undefined}
+              style={styles.mascot}
+            />
+          </View>
 
-        <View style={[styles.sheet, { backgroundColor: theme.background }]}>
-          {foodType ? (
-            <>
-              <ThemedText style={styles.name}>{foodType.name}</ThemedText>
-              <ThemedText style={styles.details}>Details:</ThemedText>
-              <View>
-                {foodType.package_size ? (
-                  <DetailRow label="Pack Size" value={foodType.package_size} last={!foodType.donation_standard} />
-                ) : null}
-                {foodType.donation_standard ? (
-                  <DetailRow label="Donation Standard" value={foodType.donation_standard} last />
-                ) : null}
-              </View>
-            </>
-          ) : loading ? (
-            <ActivityIndicator color={theme.primary} />
-          ) : (
-            <ThemedText themeColor="textSecondary" style={styles.center}>
-              This food type isn’t available.
-            </ThemedText>
-          )}
-        </View>
-      </ScrollView>
+          <View style={[styles.sheet, { backgroundColor: theme.background }]}>
+            {foodType ? (
+              <>
+                <ThemedText style={styles.name}>{foodType.name}</ThemedText>
+                <ThemedText style={styles.details}>Details:</ThemedText>
+                <View>
+                  {foodType.package_size ? (
+                    <DetailRow label="Pack Size" value={foodType.package_size} last={!foodType.donation_standard} />
+                  ) : null}
+                  {foodType.donation_standard ? (
+                    <DetailRow label="Donation Standard" value={foodType.donation_standard} last />
+                  ) : null}
+                </View>
+              </>
+            ) : loading ? (
+              <ActivityIndicator color={theme.primary} />
+            ) : (
+              <ThemedText themeColor="textSecondary" style={styles.center}>
+                This food type isn’t available.
+              </ThemedText>
+            )}
+          </View>
+        </ScrollView>
 
-      {foodType ? (
-        <View style={[styles.action, { backgroundColor: theme.background, paddingBottom: insets.bottom + Spacing.three }]}>
-          {picks.includes(foodType.id) ? (
-            <Button title="You voted for this today" disabled />
-          ) : left > 0 ? (
-            <Button title="Vote for this item" onPress={() => setConfirming(true)} />
-          ) : (
-            <Button title="No votes left today" disabled />
-          )}
-          {left === 0 ? (
-            <ThemedText themeColor="textSecondary" style={styles.center}>
-              Next vote in {formatCountdown(countdown)}
-            </ThemedText>
-          ) : null}
-          <Button title="Close" variant="secondary" onPress={back} />
-        </View>
-      ) : null}
+        {foodType ? (
+          <View style={[styles.action, { backgroundColor: theme.background }]}>
+            {picks.includes(foodType.id) ? (
+              <Button title="You voted for this today" disabled labelStyle={styles.buttonLabel} />
+            ) : left > 0 ? (
+              <Button title="Vote for this item" onPress={() => setConfirming(true)} labelStyle={styles.buttonLabel} />
+            ) : (
+              <Button title="No votes left today" disabled labelStyle={styles.buttonLabel} />
+            )}
+            {left === 0 ? (
+              <ThemedText themeColor="textSecondary" style={styles.center}>
+                Next vote in {formatCountdown(countdown)}
+              </ThemedText>
+            ) : null}
+            <Button title="Close" variant="secondary" onPress={back} labelStyle={styles.buttonLabel} />
+          </View>
+        ) : null}
+      </View>
+      {/* Interactive: a tab leaves the page at once */}
+      <StaticNavBar active="vote" />
 
       <ConfirmDialog
         visible={confirming}
@@ -191,14 +197,23 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 30,
   },
-  // Pinned below the scroll, in the same column as the sheet
+  // Above StaticNavBar, its later sibling, so the buttons cover the active tab's bump (as on the forms)
+  form: {
+    flex: 1,
+    zIndex: 1,
+  },
+  // Pinned below the scroll, in the same column as the sheet, just above the nav bar (which owns the bottom inset)
   action: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
+    paddingBottom: Spacing.two,
     gap: Spacing.two,
+  },
+  buttonLabel: {
+    fontFamily: BrandFonts.medium,
   },
   center: {
     textAlign: 'center',

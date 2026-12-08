@@ -30,7 +30,7 @@ export function Button({
   const pathname = usePathname();
   const isPrimary = variant === 'primary';
   const isDisabled = disabled || loading;
-  const textColor = isPrimary ? theme.onPrimary : theme.primaryText;
+  const textColor = isPrimary ? theme.onPrimary : theme.text;
 
   return (
     <Pressable
@@ -38,7 +38,9 @@ export function Button({
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.button,
-        isPrimary ? { backgroundColor: theme.primary } : { borderColor: theme.primary, borderWidth: 1.5 },
+        isPrimary
+          ? { backgroundColor: theme.primary }
+          : { backgroundColor: theme.surface, borderColor: theme.primary, borderWidth: 1.5 },
         pressed && styles.pressed,
         isDisabled && styles.disabled,
       ]}
@@ -62,7 +64,8 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  // Teal fill with black bold text, as "Get Started" in the onboarding mockups; secondary is a teal outline
+  // Teal fill with black bold text, as "Get Started" in the onboarding mockups; secondary is white with a teal
+  // outline and black text (designer, 2026-12-08: applies to every outlined button)
   button: {
     minHeight: 52,
     borderRadius: Spacing.two,
