@@ -202,14 +202,15 @@ const styles = StyleSheet.create({
     flex: 1,
     zIndex: 1,
   },
-  // Pinned below the scroll, in the same column as the sheet, just above the nav bar (which owns the bottom inset)
+  // Pinned below the scroll, in the same column as the sheet, 24px above the nav bar's teal top (Figma), clear of
+  // the active tab's bump; the nav bar owns the bottom inset
   action: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
-    paddingBottom: Spacing.two,
+    paddingBottom: Spacing.four,
     gap: Spacing.two,
   },
   buttonLabel: {
