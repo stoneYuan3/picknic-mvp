@@ -108,7 +108,7 @@ export default function FoodTypeScreen() {
         </ScrollView>
 
         {foodType ? (
-          <View style={[styles.action, { backgroundColor: theme.background }]}>
+          <View style={styles.action}>
             {picks.includes(foodType.id) ? (
               <Button title="You voted for this today" disabled labelStyle={styles.buttonLabel} />
             ) : left > 0 ? (
@@ -203,7 +203,8 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   // Pinned below the scroll, in the same column as the sheet, 24px above the nav bar's teal top (Figma), clear of
-  // the active tab's bump; the nav bar owns the bottom inset
+  // the active tab's bump; the nav bar owns the bottom inset. No background: the page behind is the same cream, and
+  // a filled padding strip would cover the top of the active tab's icon
   action: {
     width: '100%',
     maxWidth: MaxContentWidth,

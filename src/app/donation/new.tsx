@@ -456,12 +456,12 @@ const styles = StyleSheet.create({
   itemCount: {
     marginTop: -Spacing.two,
   },
-  // Just above the bar (Item Details (Step 2) mockup): the buttons overlap the active tab's bump and are drawn
-  // over it (form's zIndex)
+  // 24px above the nav bar's teal top (Figma); the buttons are drawn over the active tab's bump (form's zIndex).
+  // No background, so the active tab's icon shows through the padding
   footer: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two + Spacing.one,
-    paddingBottom: Spacing.two,
+    paddingBottom: Spacing.four,
   },
   // Above StaticNavBar, its later sibling, so the footer buttons cover the bump
   form: {
