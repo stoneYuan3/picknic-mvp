@@ -1,56 +1,81 @@
-# Welcome to your Expo app 👋
+# Picknic
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Picknic is a community food-sharing app for a campus fridge in Vancouver. Students vote each day for the food they want stocked, and donors leave packaged food in response.
 
-## Get started
+It's an installable web app (PWA) built with [Expo](https://expo.dev) (React Native, Expo Router, TypeScript) on a [Supabase](https://supabase.com) backend (Postgres, Auth, Storage, Edge Functions), hosted on [Vercel](https://vercel.com).
 
-1. Install dependencies
+## Run it locally
+
+**You need:** Node 20 or later, npm, and access to the team's Supabase project. The Supabase CLI runs through `npx supabase`.
+
+1. Install the dependencies:
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Create `.env.local` in the project root:
 
    ```bash
-   npx expo start
+   # Required: Supabase → Project Settings → API Keys
+   EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_<your-key>
+
+   # Optional
+   EXPO_PUBLIC_VAPID_PUBLIC_KEY=<web-push-public-key>   # donation push notifications
+   EXPO_PUBLIC_STUDY_MODE=1                             # user-test builds only: shows the "User test" card
    ```
 
-In the output, you'll find options to open the app in a
+   Anything starting with `EXPO_PUBLIC_` is built into the app, and anyone can read it in the browser. Only put public values here, never the service role key or other secrets.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+3. Set up Supabase. You only need this for a new project, or after pulling new migrations or function changes:
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push                  # apply the migrations in supabase/migrations
+   npx supabase functions deploy         # student-sign-in, notify-donation, cleanup-donations
+   ```
 
-## Get a fresh project
+   Sign-up only needs the migrations and the `student-sign-in` function. Push notifications and the nightly photo cleanup stay switched off until you add their secrets:
+   - function secrets with `npx supabase secrets set`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_WEBHOOK_SECRET`, `CLEANUP_WEBHOOK_SECRET`
+   - Vault entries in the SQL editor: `project_url`, `push_webhook_secret`, `cleanup_webhook_secret`
 
-When you're ready, run:
+   The step-by-step guides are [passwordless sign-up](%23doc/claude-plans/passwordless-signup.md), [push notifications](%23doc/claude-plans/donation-notifications.md) and [donation cleanup](%23doc/claude-plans/donation-cleanup.md).
 
-```bash
-npm run reset-project
-```
+   In **Authentication → URL Configuration**, set the Site URL to your deployed URL and add `https://*.vercel.app/**` to the Redirect URLs.
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+4. Start the app:
 
-### Other setup steps
+   ```bash
+   npm run web          # opens it in the browser (npx expo start for other targets)
+   npx expo lint        # lint
+   npx tsc --noEmit     # typecheck
+   ```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+   The service worker (offline mode and updates) only runs in production builds. To test offline behaviour:
 
-## Learn more
+   ```bash
+   npm run build:web
+   npx serve dist
+   ```
 
-To learn more about developing your project with Expo, look at the following resources:
+   The camera needs HTTPS or `localhost`. A phone opening your computer's local IP over plain HTTP can't take photos, so test on a phone with a Vercel preview URL.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Deploy
 
-## Join the community
+Vercel builds and hosts the app. `vercel.json` already sets the build command (`npm run build:web`), the output folder (`dist/`), single-page routing and cache headers.
 
-Join our community of developers creating universal apps.
+- **Pushing to `master`** deploys to production, and other branches get their own preview URLs.
+- **Environment variables:** set the same `EXPO_PUBLIC_*` variables in Vercel under Production and Preview. They're built into the app, so redeploy after changing them.
+- **Database first:** if a change includes new migrations or Edge Function changes, run `npx supabase db push` and `npx supabase functions deploy <name>` before the app code that depends on them goes live.
+- **Updates on phones:** installed apps pick up a new version the next time they're opened or brought back to the foreground. Never ask testers to clear site data: that deletes their session.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+For setting up the Vercel project the first time, see [#plans/deploy-vercel.md](%23plans/deploy-vercel.md).
+
+## Where to look next
+
+- [PicNic Technical Design Document](https://docs.google.com/document/d/1nL-Szs9looa0cfGPAHGslWCvZwHIC8jgAn2YSd9nIDQ/edit?usp=sharing): architecture, data model and design decisions.
+- [#doc/](%23doc/): the product specs (App Context, Donation DB design, Donation Form Frontend Spec) and the design mockups.
+- [#doc/claude-plans/](%23doc/claude-plans/): one plan per feature, including one-off setup steps.
+- [CLAUDE.md](CLAUDE.md): the current state of the app and the project's conventions.
