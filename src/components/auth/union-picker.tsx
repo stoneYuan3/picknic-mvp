@@ -18,7 +18,8 @@ type UnionPickerProps = {
 
 // Student union dropdown (draft-2 signup/Receiver Sign Up.png, school-list.png): a field-style pill with a caret
 // that opens the list in a bottom sheet, edge to edge like a native picker (ui-fix-1205); the chosen union is
-// outlined in teal
+// outlined in teal. The sheet takes about half the screen and has no dark overlay (ui-fix-1208); a tap above it
+// closes it.
 export function UnionPicker({ unions, value, onChange, error }: UnionPickerProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -51,12 +52,17 @@ export function UnionPicker({ unions, value, onChange, error }: UnionPickerProps
             onPress={() => {}}
             style={[
               styles.sheet,
-              { backgroundColor: theme.surface, borderColor: theme.primary, paddingBottom: insets.bottom + Spacing.three },
+              {
+                maxHeight: height * 0.5,
+                backgroundColor: theme.surface,
+                borderColor: theme.primary,
+                paddingBottom: insets.bottom + Spacing.three,
+              },
             ]}>
             <View style={styles.sheetInner}>
               <ThemedText style={styles.panelTitle}>Select your student union</ThemedText>
               {unions ? (
-                <ScrollView style={{ maxHeight: height * 0.6 }} keyboardShouldPersistTaps="handled">
+                <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
                   {unions.map((union) => {
                     const isSelected = union.id === value;
                     return (
@@ -112,23 +118,30 @@ const styles = StyleSheet.create({
   triggerText: {
     flex: 1,
   },
+  // Transparent: no dark overlay (ui-fix-1208)
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
-  // Full width, pinned to the bottom, rounded on top only
+  // Full width, pinned to the bottom, rounded on top only; the teal frame and a soft shadow set it apart from the form
   sheet: {
     width: '100%',
     borderTopWidth: 3,
+    borderLeftWidth: 3,
+    borderRightWidth: 3,
+    boxShadow: '0 -4px 16px rgba(0, 0, 0, 0.12)',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     paddingTop: Spacing.three,
   },
   sheetInner: {
+    flexShrink: 1,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
+  },
+  list: {
+    flexShrink: 1,
   },
   panelTitle: {
     fontFamily: BrandFonts.bold,

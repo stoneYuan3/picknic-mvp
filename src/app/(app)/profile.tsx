@@ -7,7 +7,7 @@ import { ScreenHeader } from '@/components/screen-header';
 import { StudySessionCard } from '@/components/study-session-card';
 import { TabScreen } from '@/components/tab-screen';
 import { ThemedText } from '@/components/themed-text';
-import { BrandFonts, NavBumpOverhang, Spacing } from '@/constants/theme';
+import { BrandFonts, Spacing } from '@/constants/theme';
 import { useProfile } from '@/hooks/use-profile';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -65,7 +65,7 @@ function AccountRow({ label, value, change, last }: { label: string; value: stri
 const styles = StyleSheet.create({
   content: {
     gap: Spacing.four,
-    paddingBottom: Spacing.four + NavBumpOverhang,
+    paddingBottom: Spacing.four,
   },
   card: {
     borderWidth: 1,

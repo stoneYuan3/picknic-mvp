@@ -175,7 +175,7 @@ export default function DonateScreen() {
 const styles = StyleSheet.create({
   header: {
     gap: Spacing.one,
-    paddingTop: Spacing.two,
+    paddingTop: Spacing.three, // every screen starts Spacing.three below the top safe area
   },
   titleRow: {
     flexDirection: "row",

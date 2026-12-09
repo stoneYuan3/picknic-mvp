@@ -11,8 +11,8 @@ type Register = (owner: string, node: ReactNode | null) => void;
 const RegisterContext = createContext<Register | null>(null);
 const NodeContext = createContext<Entry | null>(null);
 
-// Holds the focused tab screen's floating mascot, so it can be drawn above the nav bar (the active tab's bump is a
-// later sibling of the screens, so anything inside a screen sits under it)
+// Holds the focused tab screen's floating mascot, so it can be drawn above the nav bar (a later sibling of the
+// screens, so anything inside a screen sits under it)
 export function MascotLayerProvider({ children }: PropsWithChildren) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [register] = useState<Register>(() => (owner: string, node: ReactNode | null) =>

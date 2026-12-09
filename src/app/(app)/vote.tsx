@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   // Same metrics as the Donation tab's header
   header: {
     gap: Spacing.one,
-    paddingTop: Spacing.two,
+    paddingTop: Spacing.three, // every screen starts Spacing.three below the top safe area
   },
   brandRow: {
     flexDirection: 'row',

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MascotLayerHost, MascotLayerProvider } from '@/components/brand/mascot-layer';
 import { ThemedText } from '@/components/themed-text';
-import { BrandFonts, MaxContentWidth, NavBarHeight, NavBumpOverhang } from '@/constants/theme';
+import { BrandFonts, MaxContentWidth, NavBarHeight } from '@/constants/theme';
 import { useNavBottomInset } from '@/hooks/use-nav-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -30,16 +30,16 @@ const TABS: { name: TabName; href: '/' | '/vote' | '/donate' | '/profile'; label
   { name: 'profile', href: '/profile', label: 'Profile' },
 ];
 
-const BUMP = require('@/assets/images/ui/nav-active-bg.png');
+const DIP = require('@/assets/images/ui/nav-active-bg.svg'); // ui-fix-1208 nav-icon-bg.svg
 
-const BUMP_WIDTH = 100;
-const BUMP_HEIGHT = 82;
+const DIP_WIDTH = 100;
+const DIP_HEIGHT = 39; // the SVG's viewBox
 const ICON_SIZE = 24;
-const ACTIVE_ICON_LIFT = 30; // the active icon's bottom sits this far above the teal bar, inside the bump
 
-// Bottom nav from the UI overhaul (nav-bar.png): teal bar, cream icons; the active tab sits in a cream bump that
-// rises above the bar, with a navy icon and label. One bar for web and native. The focused screen's floating
-// mascot is drawn after the bar (MascotLayerHost), so the basket and its bubble sit above the bump.
+// Bottom nav from the UI overhaul (nav-bar.png): teal bar, cream icons; the active tab sits in a cream dip that hangs
+// from the bar's top edge (ui-fix-1208 Voting (2).png; it no longer rises above the bar), with a navy icon 2px
+// below the edge and a navy label under the dip. One bar for web and native. The focused screen's floating
+// mascot is drawn after the bar (MascotLayerHost), so the basket and its bubble sit above it.
 export default function AppTabs() {
   return (
     <MascotLayerProvider>
@@ -106,7 +106,7 @@ function NavButton({ icon, label, isFocused, ...props }: NavButtonProps) {
       style={({ pressed }) => [styles.navButton, pressed && styles.pressed]}>
       {isFocused ? (
         <>
-          <Image source={BUMP} style={styles.bump} contentFit="fill" accessible={false} />
+          <Image source={DIP} style={styles.dip} contentFit="fill" accessible={false} />
           <Image source={ICONS[icon].active} style={[styles.icon, styles.iconActive]} contentFit="contain" />
           <ThemedText style={[styles.label, styles.labelActive, { color: theme.navActive }]}>{label}</ThemedText>
         </>
@@ -144,12 +144,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     overflow: 'visible',
   },
-  // The bump's round top rises NavBumpOverhang above the bar; its tail dips into the bar
-  bump: {
+  // Cream dip cut into the bar from its top edge
+  dip: {
     position: 'absolute',
-    top: -NavBumpOverhang,
-    width: BUMP_WIDTH,
-    height: BUMP_HEIGHT,
+    top: 0,
+    width: DIP_WIDTH,
+    height: DIP_HEIGHT,
   },
   icon: {
     position: 'absolute',
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     top: 10,
   },
   iconActive: {
-    top: ICON_SIZE - ACTIVE_ICON_LIFT,
+    top: 2, // 2px below the bar's top border, inside the dip (designer)
   },
   label: {
     position: 'absolute',
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     fontFamily: BrandFonts.regular,
   },
   labelActive: {
-    top: 42,
+    top: 46, // under the dip, a little lower than the idle labels (Voting (2).png)
     fontFamily: BrandFonts.medium,
   },
   pressed: {

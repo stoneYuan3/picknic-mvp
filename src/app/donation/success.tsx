@@ -44,6 +44,7 @@ export default function DonationSuccessScreen() {
           <View style={[styles.map, { height: windowHeight * MAP_HEIGHT_RATIO }]}>
             <Image source={MAP} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel="Map to the fridge" />
             <Mascot
+              bubbleTail
               width={150}
               style={styles.mascot}
               bubble={

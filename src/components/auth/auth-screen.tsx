@@ -59,6 +59,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     padding: Spacing.four,
+    paddingTop: Spacing.three, // every screen starts Spacing.three below the top safe area
   },
   column: {
     width: '100%',

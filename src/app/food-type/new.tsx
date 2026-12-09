@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     gap: Spacing.three,
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.two,
+    paddingTop: Spacing.three, // every screen starts Spacing.three below the top safe area
     paddingBottom: Spacing.three,
   },
   headerRow: {
@@ -481,14 +481,13 @@ const styles = StyleSheet.create({
     minHeight: 96,
     textAlignVertical: 'top',
   },
-  // 24px above the nav bar's teal top (Figma); the buttons are drawn over the active tab's bump (form's zIndex).
-  // No background, so the active tab's icon shows through the padding
+  // 24px above the nav bar's teal top (Figma)
   footer: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two + Spacing.one,
     paddingBottom: Spacing.four,
   },
-  // Above StaticNavBar, its later sibling, so the footer buttons cover the bump
+  // Above StaticNavBar, its later sibling (kept from when the active tab's bump rose above the bar)
   form: {
     flex: 1,
     zIndex: 1,

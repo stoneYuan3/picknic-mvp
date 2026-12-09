@@ -1,17 +1,17 @@
 
 sign-up.jpg
 Receiver Sign Up.png
-the student union select modal is too tall. it should be roughly at half of the screen and should not include the black overlay
+the student union select modal is too tall. it should be roughly at half of the screen and should not include the black overlay DONE
 
 home-2.jpg
-if there is at least 1 item on Recent, dont display the placeholders
+if there is at least 1 item on Recent, dont display the placeholders DONE
 
 fufu_happy.gif
-fufu mascot on home page,  vote page, vote food type detail page, sign up page, donate page and donation shared! page should use the animated gif version
+fufu mascot on home page,  vote page, vote food type detail page, sign up page, donate page and donation shared! page should use the animated gif version DONE
 
 Item detail page.png
-the speech bubble on fufu the mascot should be a bit higher and a small circle on bottom right corner as screenshot shows. this should also apply to donation shared! page
+the speech bubble on fufu the mascot should be a bit higher and a small circle on bottom right corner as screenshot shows. this should also apply to donation shared! page DONE
 
 Voting (2).png
 nav-icon-bg.svg
-the nav tab has a update on its design, the white shape bg is now cropped at the teal border, use nav-icon-bg.svg, adjust icon position accordingly
+the nav tab has a update on its design, the white shape bg is now cropped at the teal border, use nav-icon-bg.svg, adjust icon position accordingly DONE

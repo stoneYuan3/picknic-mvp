@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
     maxWidth: 420,
     alignSelf: 'center',
     padding: Spacing.four,
+    paddingTop: Spacing.three, // every screen starts Spacing.three below the top safe area
   },
   brand: {
     flex: 1,

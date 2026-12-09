@@ -76,6 +76,7 @@ export default function FoodTypeScreen() {
               <Feather name="arrow-left" size={24} color={theme.text} />
             </Pressable>
             <Mascot
+              bubbleTail
               width={120}
               height={95}
               bubble={foodType?.calories != null ? `Calories: ${foodType.calories}` : undefined}
@@ -197,14 +198,13 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 30,
   },
-  // Above StaticNavBar, its later sibling, so the buttons cover the active tab's bump (as on the forms)
+  // Above StaticNavBar, its later sibling, as on the forms
   form: {
     flex: 1,
     zIndex: 1,
   },
-  // Pinned below the scroll, in the same column as the sheet, 24px above the nav bar's teal top (Figma), clear of
-  // the active tab's bump; the nav bar owns the bottom inset. No background: the page behind is the same cream, and
-  // a filled padding strip would cover the top of the active tab's icon
+  // Pinned below the scroll, in the same column as the sheet, 24px above the nav bar's teal top (Figma); the nav bar
+  // owns the bottom inset
   action: {
     width: '100%',
     maxWidth: MaxContentWidth,

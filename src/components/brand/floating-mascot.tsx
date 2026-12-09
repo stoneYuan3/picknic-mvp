@@ -10,7 +10,7 @@ const WIDTH = 120;
 const HEIGHT = 95;
 const INSET = 10;
 
-// Bottom padding a scrolling tab screen needs so its last row can scroll clear of the mascot (and the nav bump)
+// Bottom padding a scrolling tab screen needs so its last row can scroll clear of the mascot
 export const MASCOT_CLEARANCE = HEIGHT + INSET + Spacing.three;
 
 // The mascot pinned to the bottom-right of a tab screen (Home, Vote, Donation): 120 × 95, 10 px from the right edge

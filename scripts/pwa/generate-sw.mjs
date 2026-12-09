@@ -10,7 +10,7 @@ import { generateSW } from 'workbox-build';
 
 const { count, size, warnings } = await generateSW({
   globDirectory: 'dist',
-  globPatterns: ['**/*.{html,js,css,json,ttf,otf,woff,woff2,png,svg,ico,wasm,bin}'],
+  globPatterns: ['**/*.{html,js,css,json,ttf,otf,woff,woff2,png,gif,svg,ico,wasm,bin}'], // gif: the animated mascot
   globIgnores: ['**/*_Italic.*.ttf'], // replaces the default node_modules ignore; italics are unused
   swDest: 'dist/sw.js',
   navigateFallback: '/index.html',

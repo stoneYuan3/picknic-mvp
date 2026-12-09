@@ -44,8 +44,8 @@ function bestBefore(date: string): string {
   return `Best before ${day}`;
 }
 
-// Home (home.png, note-home.txt, draft-2 Home.png): posters, the 3 most recent donations (empty slots show the
-// mascot placeholder) and up to 6 whose best-before is within a week, soonest first ("All Caught up!" when none).
+// Home (home.png, note-home.txt, draft-2 Home.png): posters, the 3 most recent donations (with none, 3 mascot
+// placeholders; with 1–2, the empty slots stay blank, ui-fix-1208) and up to 6 whose best-before is within a week, soonest first ("All Caught up!" when none).
 // Everything comes from the cached Fridge feed, so it shows offline too.
 export default function HomeScreen() {
   const { items, photoUrls, error, offline, reload } = useFridgeFeed();
@@ -108,6 +108,8 @@ export default function HomeScreen() {
             {padRow(recent, RECENT_COUNT).map((item, i) =>
               item ? (
                 <DonationTile key={item.id} item={item} photoUrl={photoOf(item)} onPress={() => open(item)} />
+              ) : recent.length > 0 ? (
+                <View key={`blank-${i}`} style={styles.blank} />
               ) : (
                 <PlaceholderTile key={`placeholder-${i}`} caption="The fridge is quiet right now!" />
               ),
