@@ -17,7 +17,9 @@ export const MASCOT_CLEARANCE = HEIGHT + INSET + Spacing.three;
 // and 10 px above the nav bar's top edge. It renders nothing in place: while the screen is focused it hands its
 // mascot to the tab layout's MascotLayerHost, which draws it above the nav bar (stacking, top to bottom: basket,
 // speech bubble, nav bar).
-export function FloatingMascot({ bubble, bubbleVariant }: { bubble?: ReactNode; bubbleVariant?: BubbleVariant }) {
+type FloatingMascotProps = { bubble?: ReactNode; bubbleVariant?: BubbleVariant; bubbleAlign?: 'top' | 'center' };
+
+export function FloatingMascot({ bubble, bubbleVariant, bubbleAlign }: FloatingMascotProps) {
   const register = useMascotLayer();
   const owner = useId();
 
@@ -26,11 +28,11 @@ export function FloatingMascot({ bubble, bubbleVariant }: { bubble?: ReactNode; 
       register(
         owner,
         <View pointerEvents="box-none" style={styles.anchor}>
-          <Mascot bubble={bubble} bubbleVariant={bubbleVariant} width={WIDTH} height={HEIGHT} />
+          <Mascot bubble={bubble} bubbleVariant={bubbleVariant} bubbleAlign={bubbleAlign} width={WIDTH} height={HEIGHT} />
         </View>,
       );
       return () => register(owner, null);
-    }, [register, owner, bubble, bubbleVariant]),
+    }, [register, owner, bubble, bubbleVariant, bubbleAlign]),
   );
 
   return null;

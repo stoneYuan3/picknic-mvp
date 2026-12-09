@@ -150,7 +150,9 @@ export default function HomeScreen() {
               </View>
             )
             : `You have ${votesLeft} ${votesLeft === 1 ? 'vote' : 'votes'} today!`
-        } />
+        }
+        bubbleAlign={votesLeft === 0 ? 'center' : undefined} // the countdown sits level with the basket's middle
+      />
       <NotificationPrompt />
     </TabScreen>
   );
