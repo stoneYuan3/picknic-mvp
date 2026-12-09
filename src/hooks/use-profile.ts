@@ -11,7 +11,9 @@ const cacheKey = (userId: string) => `profile:${userId}`; // per user, for share
 type Profile = { first_name: string; last_name: string | null };
 
 // The signed-in user's own profile row: the saved copy first (shows offline), then the server. Reloads on focus,
-// so Profile picks up a name just changed on the Change Name page.
+// so Profile picks up a name just changed on the Change Name page. The last name is private (other users can only
+// read first names), so it's read through the my_profile() RPC, which returns the caller's own row only
+// (migration 20261209120000_private_profile_names.sql).
 export function useProfile() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -26,10 +28,9 @@ export function useProfile() {
         if (!cancelled && cached?.first_name) setProfile(cached);
       });
       supabase
-        .from('profiles')
+        .rpc('my_profile')
         .select('first_name, last_name')
-        .eq('id', userId)
-        .maybeSingle()
+        .maybeSingle<Profile>()
         .then(async ({ data }) => {
           if (cancelled || !data) return; // offline: keep the saved copy
           await setKV(cacheKey(userId), data);

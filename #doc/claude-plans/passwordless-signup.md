@@ -61,3 +61,6 @@ Profile now changes only the first and last name (`/account/name`).
 - `signInWithPassword` with an old password fails.
 - Changing the first name in Profile changes "<name> has donated" in the Fridge Feed.
 - In a production web build (`npm run build:web` + `npx serve dist`), reloading keeps the student signed in, including offline.
+
+## Follow-up: private last name (2026-12-09)
+The PM asked for the last name to be private, even from direct API calls; the student union is hidden too. Migration `20261209120000_private_profile_names.sql` revokes `select` on `profiles` and grants back only `id, first_name` (the feed's donor name). The owner reads first name, last name and union through `my_profile()` (`security definer`, the caller's row only), used by `src/hooks/use-profile.ts`. Updates are unchanged.
