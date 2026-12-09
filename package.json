@@ -60,7 +60,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "build:web": "node scripts/pwa/copy-zxing.mjs && expo export --platform web && node scripts/pwa/generate-sw.mjs",
-    "log:ai": "node scripts/export-ai-logs.mjs"
+    "log:ai": "node scripts/export-ai-logs.mjs",
+    "db:photos": "node scripts/dev/upload-food-photos.mjs"
   },
   "private": true,
   "engines": {
