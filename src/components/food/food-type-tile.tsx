@@ -11,7 +11,6 @@ import { useTheme } from '@/hooks/use-theme';
 import { foodPhotoUrl } from '@/lib/food-photos';
 
 const VOTED_CHECK = require('@/assets/images/ui/vote-check.svg');
-const NO_VOTES_BG = '#E4E4E4'; // light grey badge for types nobody has voted for yet
 const NAME_GRADIENT = ['transparent', 'rgba(0, 0, 0, 0.7)'] as const; // dark fade behind the name (vote-page.png)
 
 function voteLabel(votes: number): string {
@@ -25,7 +24,7 @@ type FoodTypeTileProps = {
   selected?: boolean; // donate flow: the chosen food type
   voted?: boolean; // Vote page: today's pick (yellow check badge, vote-voted.png)
   dimmed?: boolean; // Vote page: the other types once today's vote is in
-  votes?: number; // Donation tab: "N votes" pill (donation-page.png)
+  votes?: number; // Donation tab: "N votes" pill (donation-page.png), shown only when there are votes
 };
 
 // Square Vote-grid tile: food photo filling the tile, name bottom-left
@@ -66,9 +65,10 @@ export function FoodTypeTile({ foodType, onPress, selected, voted, dimmed, votes
         ) : null}
         {/* RN has no reliable greyscale filter on iOS, so the mockup's greyed-out tiles are a cream wash instead */}
         {dimmed ? <View pointerEvents="none" style={[styles.dim, { backgroundColor: theme.background }]} /> : null}
-        {votes !== undefined && !voted ? (
-          <View style={[styles.votes, { backgroundColor: votes > 0 ? theme.accent : NO_VOTES_BG }]}>
-            <ThemedText style={[styles.votesText, { color: votes > 0 ? theme.navActive : theme.textSecondary }]}>
+        {/* No badge for a type nobody has voted for yet (designer, 2026-12-10); the label above still says so */}
+        {votes !== undefined && votes > 0 && !voted ? (
+          <View style={[styles.votes, { backgroundColor: theme.accent }]}>
+            <ThemedText style={[styles.votesText, { color: theme.navActive }]}>
               {voteLabel(votes)}
             </ThemedText>
           </View>
