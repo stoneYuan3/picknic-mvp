@@ -99,7 +99,7 @@ export default function HomeScreen() {
           <View style={styles.sectionHeader}>
             <ThemedText style={styles.sectionTitle}>Recent</ThemedText>
             <Link href="/feed" accessibilityRole="link">
-              <ThemedText type="smallBold" themeColor="primaryText">
+              <ThemedText type="small" themeColor="primaryText">
                 View All
               </ThemedText>
             </Link>
